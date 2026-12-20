@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kadiaľ</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#C2410C">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kadiaľ">
+<meta name="claude:search" content="Kadiaľ je jednoduchý vyhľadávač spojení MHD v Bratislave do mobilu nad cestovnými poriadkami DPB. Ponúkne viac možností cesty naraz (najrýchlejšiu, s najmenej prestupmi, s najmenej chôdzou aj prekvapivú s viac chôdzou), počíta s meškaním (zatiaľ simulovaným, so skutočnými odkazom na kdejemhd.sk) a ukáže, či stihneš prestup. Má odchody zo zastávky, pešiu trasu so stúpaním a výchoziu zastávku zmeníš podržaním prsta. Podobá sa na appky typu cestovné poriadky, plánovač trasy alebo Google Mapy pre MHD.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+:root{--bg:#EEF0EC;--card:#fff;--ink:#15181C;--mut:#59616B;--line:#DDE1DB;--soft:#F4F5F2;--acc:#C2410C;--lb:#FFEDD5;--li:#9A3412;--ob:#DCFCE7;--oi:#166534;--bb:#FEE2E2;--bi:#991B1B;--surp:#FFF7ED;--hero:#15181C;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111315;--card:#1B1E21;--ink:#ECEEF0;--mut:#A4ABB3;--line:#2D3237;--soft:#23272B;--acc:#FB923C;--lb:#3A2312;--li:#FDBA74;--ob:#12301E;--oi:#86EFAC;--bb:#3B1515;--bi:#FCA5A5;--surp:#24170D;--hero:#000}}
+:root[data-theme=dark]{--bg:#111315;--card:#1B1E21;--ink:#ECEEF0;--mut:#A4ABB3;--line:#2D3237;--soft:#23272B;--acc:#FB923C;--lb:#3A2312;--li:#FDBA74;--ob:#12301E;--oi:#86EFAC;--bb:#3B1515;--bi:#FCA5A5;--surp:#24170D;--hero:#000;color-scheme:dark}
+:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointer}
+.sg{font-family:'Space Grotesk',Inter,sans-serif}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{max-width:520px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+.hd{display:flex;align-items:center;gap:6px;padding:14px 16px 4px}
+.hd h1{font:700 26px/1.1 'Space Grotesk',Inter,sans-serif;letter-spacing:-.01em;flex:1}
+.hd .t{flex:1;display:flex;flex-direction:column}.hd .t h1{font-size:20px}
+.ib{width:44px;height:44px;flex:none;border:0;background:none;display:grid;place-items:center;border-radius:12px;margin-left:-10px}
+.mut{color:var(--mut);font-size:13px}
+#view{flex:1;padding:8px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:0 1px 2px rgb(0 0 0/.08);display:flex;flex-direction:column;gap:10px;border:0;width:100%;text-align:left}
+.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sp{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 8px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;white-space:nowrap}
+.w{display:inline-flex;align-items:center;gap:2px;color:var(--mut);font-size:13px;font-weight:500}
+.ar{color:var(--mut);opacity:.7;display:inline-flex}
+.pill{display:inline-flex;align-items:flex-start;gap:7px;padding:6px 10px;border-radius:8px;font-size:13px;font-weight:600;line-height:1.4;align-self:flex-start}
+.pill i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none;margin-top:5px}
+.late{background:var(--lb);color:var(--li)}.ok{background:var(--ob);color:var(--oi)}.bad{background:var(--bb);color:var(--bi)}.gray{background:var(--soft);color:var(--mut)}
+.tag{font-size:12px;font-weight:700;padding:2px 6px;border-radius:5px;white-space:nowrap}
+.big{font:700 26px/1 'Space Grotesk',Inter,sans-serif}
+h2{font-size:15px;font-weight:700}
+.sec{display:flex;justify-content:space-between;align-items:center}
+.lnk{border:0;background:none;padding:10px 0;text-decoration:underline;font-size:14px;font-weight:500}
+a.card.live{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;text-decoration:none;border:2px solid var(--acc)}a.card.live .tx{display:flex;flex-direction:column;gap:2px}
+.note{font-size:12px;color:var(--mut);text-align:center;line-height:1.5;padding:0 8px}
+.ring .rt{fill:none;stroke:var(--line);stroke-width:3}.ring .rf{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round}
+nav.bn{position:sticky;bottom:0;height:64px;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom,0)}
+nav.bn[hidden]{display:none}
+nav.bn button{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;color:var(--mut)}
+nav.bn button[aria-current]{color:var(--ink);font-weight:700}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--hero);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;max-width:min(90vw,420px);z-index:30;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+</style>
+<div class="app">
+<header class="hd" id="hd"><h1>Kadiaľ</h1></header>
+<main id="view"><p class="mut">Načítavam cestovné poriadky…</p></main>
+<nav class="bn" id="nav" hidden></nav>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div id="sheet"></div>
+<style>
+.start{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+.start .hold{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--acc)}
+.start.holding .hold{width:100%;transition:width .55s linear}
+.start,.srch{flex-direction:row}.start b{font-size:18px}.start .tx{flex:1;display:flex;flex-direction:column}
+.srch{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}
+.night{background:var(--lb);color:var(--li);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.btn{height:48px;border-radius:14px;border:0;background:var(--ink);color:var(--bg);font-weight:600;font-size:16px;padding:0 16px}
+.btn.o{background:var(--card);color:var(--ink);border:1.5px solid var(--ink)}
+.btn.s{height:40px;font-size:14px;align-self:flex-start}
+.dep{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.dep:last-child{border:0}
+.dep .n{flex:1;display:flex;flex-direction:column}.dep .n b{font-size:15px;font-weight:600}
+.dep .m{display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.dep .m b{font:700 19px/1 'Space Grotesk',Inter,sans-serif;white-space:nowrap}
+.lst{background:var(--card);border-radius:16px;padding:2px 16px;box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.del{border:0;background:var(--bb);color:var(--bi);border-radius:10px;height:40px;padding:0 12px;font-weight:600;font-size:14px;align-self:flex-start}
+</style>
+<style>
+.inp{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
+.stop{width:100%;border:0;background:none;text-align:left;display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);min-height:52px}
+.stop b{flex:1;font-weight:600}
+.ft{display:flex;gap:10px;align-items:center}
+.box{flex:1;background:var(--card);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.box div{padding:10px 12px;display:flex;gap:10px;font-size:15px}.box div+div{border-top:1px solid var(--line);font-weight:600}
+.box span{width:24px;color:var(--mut);font-weight:400}
+.rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
+.seg{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:12px}
+.seg button{flex:1;height:38px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:500;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgb(0 0 0/.1)}
+.opt.best{outline:2px solid var(--ink);outline-offset:-2px}
+.opt.surp{background:var(--surp);outline:1.5px dashed var(--acc);outline-offset:-1.5px}
+.lab{font-size:13px;font-weight:700}.opt.best .lab{color:var(--acc)}.opt.surp .lab{color:var(--li);display:inline-flex;gap:6px;align-items:center}
+.wb{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--mut)}
+.wb .tr{width:120px;height:8px;flex:none;border-radius:4px;background:var(--line);overflow:hidden;display:flex}
+</style>
+<style>
+.hero{background:var(--hero);color:#fff;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:6px}
+.hero small{font-size:13px;color:#C9CED4}.hero .bg{font:700 44px/1 'Space Grotesk',Inter,sans-serif;color:#FDBA74}
+.strip{position:relative;height:68px}
+.strip .base,.strip .go{position:absolute;top:31px;height:4px;border-radius:2px}
+.strip .base{left:6px;right:6px;background:var(--line)}.strip .go{right:6px;background:var(--acc)}
+.strip .cols{position:absolute;inset:0;display:grid}
+.strip .cols div{display:flex;flex-direction:column;gap:8px;padding-top:28px;font-size:12px;color:var(--mut)}
+.strip .dot{width:10px;height:10px;border-radius:50%;border:2px solid var(--mut);background:var(--card)}
+.strip .me{width:14px;height:14px;border-radius:50%;background:var(--ink);margin-top:-2px}
+.strip .veh{position:absolute;top:0;transform:translateX(-50%);box-shadow:0 0 0 3px var(--card)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--soft);border-radius:10px;padding:10px 12px}
+.nums div{display:flex;flex-direction:column}.nums b{font:700 18px/1.2 'Space Grotesk',Inter,sans-serif}
+.tl{display:grid;grid-template-columns:46px 16px minmax(0,1fr);column-gap:10px}
+.tl .tm{font-size:14px;font-weight:600}.tl .rl{display:flex;flex-direction:column;align-items:center}
+.tl .d{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:var(--card);margin-top:3px;flex:none}
+.tl .l{flex:1;margin-top:3px}.tl .c{display:flex;flex-direction:column;gap:5px;padding-bottom:20px}
+.tl .c>b{font-size:15px;font-weight:600}
+.trb{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:1.5px solid;text-align:left;width:100%;margin-top:4px}
+.trb.ok{border-color:var(--oi)}.trb.tight{border-color:var(--acc)}.trb.miss{border-color:var(--bi)}
+.trb span{flex:1;display:flex;flex-direction:column}.trb b{font-size:15px}.trb small{font-size:12px;color:var(--ink);opacity:.8}
+.wl{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:500;display:inline-flex;gap:8px;align-items:center;align-self:flex-start;min-height:44px}
+</style>
+<style>
+.ax{position:relative;height:172px}
+.ax>*{position:absolute}
+.ax .lb{transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:600}
+.ax .bar{height:6px;border-radius:3px}.ax .pt{width:14px;height:14px;border-radius:50%;border:3px solid;background:var(--card);transform:translateX(-50%)}
+.ax .rs{height:28px;border-radius:6px;border:1.5px solid;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;overflow:hidden;white-space:nowrap}
+.ax .tk{font-size:12px;color:var(--mut);transform:translateX(-50%)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats div{background:var(--card);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.stats b{font:700 20px/1.2 'Space Grotesk',Inter,sans-serif}
+.secs{display:grid;gap:8px}
+.secs button{display:flex;flex-direction:column;gap:2px;padding:0 0 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);text-align:left;overflow:hidden;min-height:44px}
+.secs button[aria-pressed=true]{border:2px solid var(--ink);background:var(--soft)}
+.secs i{height:6px;display:block}.secs b,.secs span{padding:0 10px}.secs b{padding-top:4px;font-size:13px}.secs span{font-size:12px;color:var(--mut)}
+.leg{height:8px;border-radius:4px;background:linear-gradient(90deg,#1E9E50,#8BC34A,#E0A100,#E5541B,#8E1B1B)}
+.sheetbg{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);width:100%;max-width:520px;max-height:88vh;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0));display:flex;flex-direction:column;gap:12px;overflow:auto}
+.hw{display:flex;gap:6px;flex-wrap:wrap}.hw button{min-width:52px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
+.hw button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<script>
+// ===== Kadiaľ – jadro: cestovné poriadky DPB, simulované polohy vozidiel, vyhľadávanie trás =====
+// Časy sú v minútach od polnoci dňa prevádzky. Polohy a meškania vozidiel sú zatiaľ simulované.
+
+const MODES = {
+  tram: { name: 'Električka', veh: 7100 },
+  trolley: { name: 'Trolejbus', veh: 6400 },
+  bus: { name: 'Autobus', veh: 1300 }
+};
+const WALK_SPEED = 80;      // m/min
+const DETOUR = 1.25;        // chôdza po uliciach oproti vzdušnej čiare
+const FOOT_R = 400;         // max. pešia vzdialenosť pri prestupe (m)
+const INF = 1e9;
+let NET = null;
+
+function hash01(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h += h << 13; h ^= h >>> 7; h += h << 3; h ^= h >>> 17; h += h << 5;
+  return ((h >>> 0) % 100000) / 100000;
+}
+function meters(a, b) {
+  const dy = (b.lat - a.lat) * 110540;
+  const dx = (b.lon - a.lon) * 111320 * Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
+  return Math.hypot(dx, dy);
+}
+// Skutočný výškový model (SRTM v4.1, CGIAR-CSI, ~90 m) z elev.json; bez neho hrubý odhad terénu.
+let ELEV = null;
+function setElev(j) {
+  try {
+    const g = j && j.grid; if (!g || !g.rows || !g.cols || !g.r0 || !g.d) return false;
+    const bin = typeof atob === 'function' ? atob(g.d) : Buffer.from(g.d, 'base64').toString('binary');
+    const n = g.cols - 1; if (bin.length !== g.rows * n || g.r0.length !== g.rows) return false;
+    const h = new Int16Array(g.rows * g.cols);
+    for (let r = 0; r < g.rows; r++) {
+      let v = +g.r0[r]; h[r * g.cols] = v;
+      for (let c = 1; c < g.cols; c++) { let x = bin.charCodeAt(r * n + c - 1); if (x > 127) x -= 256; v += x; h[r * g.cols + c] = v; }
+    }
+    ELEV = { lat0: +g.lat0, lon0: +g.lon0, dlat: +g.dlat, dlon: +g.dlon, rows: g.rows, cols: g.cols, h, src: String(j.src || '') };
+    return true;
+  } catch (e) { ELEV = null; return false; }
+}
+const elevSrc = () => ELEV ? ELEV.src : '';
+function terrainEst(lat, lon) {
+  const g = (clat, clon, amp, sig) => { const dy = lat - clat, dx = (lon - clon) * 0.667; return amp * Math.exp(-(dx * dx + dy * dy) / (2 * sig * sig)); };
+  return 135 + g(48.170, 17.100, 55, 0.012) + g(48.1423, 17.1000, 30, 0.002) + g(48.175, 17.060, 70, 0.015) + g(48.205, 17.135, 60, 0.012);
+}
+function terrain(lat, lon) {
+  const E = ELEV;
+  if (E) {
+    const rr = (E.lat0 - lat) / E.dlat, cc = (lon - E.lon0) / E.dlon;
+    if (rr >= 0 && cc >= 0 && rr < E.rows - 1 && cc < E.cols - 1) {
+      const i = rr | 0, j = cc | 0, a = rr - i, b = cc - j, k = i * E.cols + j, h = E.h;
+      return h[k] * (1 - a) * (1 - b) + h[k + E.cols] * a * (1 - b) + h[k + 1] * (1 - a) * b + h[k + E.cols + 1] * a * b;
+    }
+  }
+  return terrainEst(lat, lon);
+}
+function walkInfo(a, b) {
+  const dist = meters(a, b) * DETOUR;
+  const n = Math.max(2, Math.ceil(dist / 25));
+  const samples = [];
+  for (let k = 0; k <= n; k++) {
+    const f = k / n, lat = a.lat + (b.lat - a.lat) * f, lon = a.lon + (b.lon - a.lon) * f;
+    samples.push({ d: dist * f, lat, lon, ele: terrain(lat, lon) });
+  }
+  // Vyhladenie (3 vzorky): satelitný model vidí aj stromy a strechy, nech chôdza neskáče po šumoch.
+  if (ELEV && samples.length > 3) {
+    const e = samples.map(x => x.ele);
+    for (let k = 1; k < e.length - 1; k++) samples[k].ele = (e[k - 1] + e[k] + e[k + 1]) / 3;
+  }
+  let climb = 0, descent = 0;
+  for (let k = 1; k < samples.length; k++) { const dh = samples[k].ele - samples[k - 1].ele; if (dh > 0) climb += dh; else descent -= dh; }
+  return { dist, min: Math.max(1, Math.ceil(dist / WALK_SPEED)), samples, climb, descent };
+}
+const walkMin = (a, b) => Math.max(1, Math.ceil(meters(a, b) * DETOUR / WALK_SPEED));
+function slopeClass(grade) {
+  if (grade < 1) return { c: '#1E9E50', label: 'Rovinka' };
+  if (grade < 3) return { c: '#8BC34A', label: 'Mierne' };
+  if (grade < 5) return { c: '#E0A100', label: 'Do kopca' };
+  if (grade < 7) return { c: '#E5541B', label: 'Strmo' };
+  return { c: '#8E1B1B', label: 'Prudko' };
+}
+// Farby liniek DPB stmavíme natoľko, aby biele číslo malo kontrast aspoň 4,5 : 1.
+function lum(rgb) {
+  const c = rgb.map(v => v / 255).map(v => v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function readable(hex, text) {
+  if (!/^#[0-9a-f]{6}$/i.test(hex)) return ['#6B6B6B', '#FFFFFF'];
+  if (!/^#f{6}$/i.test(text)) return [hex, text];
+  let rgb = [1, 3, 5].map(i => parseInt(hex.substr(i, 2), 16));
+  for (let k = 0; k < 20 && 1.05 / (lum(rgb) + 0.05) < 4.5; k++) rgb = rgb.map(v => Math.round(v * 0.92));
+  return ['#' + rgb.map(v => v.toString(16).padStart(2, '0')).join(''), '#FFFFFF'];
+}
+
+function buildNetwork(D, dayKey) {
+  const areas = D.areas.map(([name, lat, lon], i) => ({ i, name, lat, lon, plats: [] }));
+  const stops = D.plats.map(([a, lat, lon, code], i) => { areas[a].plats.push(i); return { i, area: a, name: areas[a].name, lat, lon, code }; });
+  const lines = D.lines.map(([line, mode, color, text]) => { const [c, t] = readable(color, text); return { line, mode, color: c, text: t }; });
+  const routes = [];
+  D.pats.forEach(([li, head, seq, profs], pi) => {
+    const flat = D.days[dayKey][pi];
+    if (!flat || !flat.length) return;
+    const L = lines[li], trips = [];
+    for (let k = 0; k < flat.length; k += 2) {
+      const dep = flat[k], prof = profs[flat[k + 1]];
+      const id = L.line + '/' + pi + '/' + dep;
+      const h = hash01(id), h2 = hash01(id + 'x');
+      const base = h2 < 0.55 ? 0 : h2 < 0.75 ? 1 + Math.floor(h * 2) : h2 < 0.93 ? 3 + Math.floor(h * 3) : 6 + Math.floor(h * 3);
+      trips.push({ id, h, base, nogps: hash01(id + 'g') < 0.08, veh: MODES[L.mode].veh + Math.floor(h * 380), times: prof.map(m => dep + m) });
+    }
+    trips.sort((a, b) => a.times[0] - b.times[0]);
+    routes.push({ ...L, head, stops: seq, trips });
+  });
+  const stopRoutes = stops.map(() => []);
+  routes.forEach((R, r) => R.stops.forEach((s, i) => stopRoutes[s].push([r, i])));
+  // Pešie prepojenia medzi blízkymi nástupišťami (mriežka)
+  const cell = 0.004, grid = new Map(), key = (y, x) => y + ',' + x;
+  stops.forEach(s => { const k = key(Math.floor(s.lat / cell), Math.floor(s.lon / (cell * 1.5))); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(s.i); });
+  const near = (p, radius) => {
+    const out = [], cy = Math.floor(p.lat / cell), cx = Math.floor(p.lon / (cell * 1.5)), span = Math.ceil(radius / DETOUR / 440) + 1;
+    for (let dy = -span; dy <= span; dy++) for (let dx = -span; dx <= span; dx++) for (const j of grid.get(key(cy + dy, cx + dx)) || []) {
+      const d = meters(p, stops[j]) * DETOUR;
+      if (d <= radius) out.push([j, d]);
+    }
+    return out;
+  };
+  const foot = stops.map(s => near(s, FOOT_R).filter(([j]) => j !== s.i).map(([j, d]) => [j, Math.max(1, Math.ceil(d / WALK_SPEED))]));
+  const byName = Object.fromEntries(areas.map(a => [a.name, a.i]));
+  const rank = m => m === 'tram' ? 0 : m === 'trolley' ? 1 : 2;
+  const areaLines = areas.map(a => {
+    const seen = new Map();
+    for (const p of a.plats) for (const [r] of stopRoutes[p]) { const R = routes[r]; if (!seen.has(R.line)) seen.set(R.line, R); }
+    return [...seen.values()].sort((x, y) => rank(x.mode) - rank(y.mode) || (x.line[0] === 'N') - (y.line[0] === 'N') || x.line.localeCompare(y.line, 'sk', { numeric: true }));
+  });
+  const wcache = new Map();
+  const walk = (a, b) => { const k = a + '-' + b; if (!wcache.has(k)) wcache.set(k, walkInfo(stops[a], stops[b])); return wcache.get(k); };
+  NET = { areas, stops, lines, routes, stopRoutes, foot, near, byName, areaLines, walk, day: dayKey };
+  return NET;
+}
+
+function nearestPlat(area, p) {
+  let best = null, bd = INF;
+  for (const j of NET.areas[area].plats) { const d = meters(p, NET.stops[j]); if (d < bd) { bd = d; best = j; } }
+  return best;
+}
+
+// ===== Simulované údaje naživo =====
+// KNOW = okamih, ku ktorému poznáme polohy vozidiel (skutočné „teraz“); plán na neskôr ho nemení.
+let KNOW = null;
+function setKnow(t) { KNOW = t; }
+function tripRT(r, t, now, know) {
+  const T = NET.routes[r].trips[t];
+  now = know ?? KNOW ?? now;
+  if (T.times[0] > now + 15) return { delay: 0, gps: false, why: 'future' };
+  if (T.nogps) return { delay: 0, gps: false, why: 'nogps' };
+  const wob = Math.sin((now - T.times[0]) / 6 + T.h * 6.283);
+  const delay = T.base > 0 ? Math.max(0, Math.round(T.base + wob * 1.2)) : Math.max(0, Math.round(wob * 0.6 - 0.4));
+  return { delay, gps: true, why: '' };
+}
+const realT = (r, t, i, now) => NET.routes[r].trips[t].times[i] + tripRT(r, t, now).delay;
+function delayTrend(r, t, now) {
+  const out = [];
+  for (let k = 10; k >= 0; k -= 2) { const rt = tripRT(r, t, now - k, now - k); out.push(rt.gps ? rt.delay : null); }
+  return out;
+}
+function gpsAge(r, t, nowSec) { return (Math.floor(nowSec) + Math.floor(NET.routes[r].trips[t].h * 10)) % 10; }
+function vehiclePos(r, t, now) {
+  const R = NET.routes[r];
+  const times = R.trips[t].times.map((_, i) => realT(r, t, i, now));
+  if (now < times[0]) return -1;
+  for (let i = 0; i < times.length - 1; i++) if (now < times[i + 1]) return i + Math.min(1, Math.max(0, (now - times[i] - 0.5) / Math.max(0.5, times[i + 1] - times[i] - 0.5)));
+  return times.length - 1;
+}
+
+// ===== Vyhľadávanie trás (RAPTOR) =====
+function earliestTrip(r, i, ready, now) {
+  const trips = NET.routes[r].trips;
+  let lo = 0, hi = trips.length;
+  while (lo < hi) { const m = (lo + hi) >> 1; if (trips[m].times[i] < ready - 15) lo = m + 1; else hi = m; }
+  let best = -1, bestDep = INF;
+  for (let t = lo; t < trips.length; t++) {
+    if (trips[t].times[i] > bestDep + 2) break;
+    const dep = realT(r, t, i, now);
+    if (dep >= ready && dep < bestDep) { best = t; bestDep = dep; }
+  }
+  return best;
+}
+function labelAt(par, k, s) { for (let j = k; j >= 0; j--) if (par[j][s]) return { lab: par[j][s], j }; return null; }
+
+function raptor(access, now, opt) {
+  const S = NET.stops.length;
+  const tau = [new Float64Array(S).fill(INF)], par = [new Array(S)], best = new Float64Array(S).fill(INF);
+  let marked = new Set();
+  for (const a of access) {
+    const t = now + a.w * opt.walkFactor;
+    if (t < tau[0][a.s]) { tau[0][a.s] = t; best[a.s] = t; par[0][a.s] = { type: 'access', w: a.w, from: a.from }; marked.add(a.s); }
+  }
+  for (let k = 1; k <= opt.rounds; k++) {
+    tau[k] = Float64Array.from(tau[k - 1]); par[k] = new Array(S);
+    const Q = new Map();
+    for (const s of marked) for (const [r, i] of NET.stopRoutes[s]) if (!Q.has(r) || Q.get(r) > i) Q.set(r, i);
+    const rideMarked = new Set();
+    for (const [r, p0] of Q) {
+      const R = NET.routes[r];
+      if (opt.ban && opt.ban.has(R.line)) continue;
+      let t = -1, bp = -1, tDep = INF;
+      for (let i = p0; i < R.stops.length; i++) {
+        const s = R.stops[i];
+        if (t >= 0) {
+          const arr = realT(r, t, i, now);
+          if (arr < best[s]) { tau[k][s] = arr; best[s] = arr; par[k][s] = { type: 'ride', r, t, from: bp, to: i }; rideMarked.add(s); }
+        }
+        if (i === R.stops.length - 1 || tau[k - 1][s] >= INF) continue;
+        const L = labelAt(par, k - 1, s);
+        if (!L) continue;
+        let change = 0;
+        if (L.lab.type === 'walk') change = 0.5 + opt.penalty;
+        else if (L.lab.type === 'ride') {
+          if (NET.routes[L.lab.r].line === R.line) continue;
+          change = 0.5 + opt.penalty; // ten istý stĺpik = hrana–hrana
+        }
+        const tt = earliestTrip(r, i, tau[k - 1][s] + change, now);
+        if (tt >= 0) { const d = realT(r, tt, i, now); if (t < 0 || d < tDep) { t = tt; bp = i; tDep = d; } }
+      }
+    }
+    const walkMarked = new Set();
+    for (const s of rideMarked) for (const [s2, w] of NET.foot[s]) {
+      const a = tau[k][s] + w * opt.walkFactor;
+      if (a < best[s2]) { tau[k][s2] = a; best[s2] = a; par[k][s2] = { type: 'walk', from: s, w }; walkMarked.add(s2); }
+    }
+    marked = new Set([...rideMarked, ...walkMarked]);
+    if (!marked.size) break;
+  }
+  return { tau, par };
+}
+
+function reconstruct(res, k, s) {
+  const seq = [];
+  let kk = k, cur = s;
+  for (let guard = 0; guard < 30; guard++) {
+    const L = labelAt(res.par, kk, cur);
+    if (!L) return null;
+    const { lab, j } = L;
+    if (lab.type === 'access') { seq.unshift({ type: 'access', s: cur, w: lab.w, from: lab.from }); break; }
+    if (lab.type === 'walk') { seq.unshift({ type: 'walk', from: lab.from, to: cur, w: lab.w }); cur = lab.from; kk = j; continue; }
+    seq.unshift({ type: 'ride', r: lab.r, t: lab.t, from: lab.from, to: lab.to });
+    cur = NET.routes[lab.r].stops[lab.from]; kk = j - 1;
+  }
+  if (!seq.length || seq[0].type !== 'access') return null;
+  const rides = [], transfers = [];
+  let endWalk = null;
+  for (let x = 1; x < seq.length; x++) {
+    const it = seq[x];
+    if (it.type === 'ride') { if (rides.length && transfers.length < rides.length) transfers.push(null); rides.push(it); }
+    else if (x === seq.length - 1) endWalk = it;
+    else transfers.push(it);
+  }
+  return { access: seq[0], rides, transfers, endWalk };
+}
+
+function egressOf(p, dest) {
+  if (NET.stops[p].area === dest) return { s: p, dest, to: p, w: 0 };
+  const to = nearestPlat(dest, NET.stops[p]);
+  return { s: p, dest, to, w: walkMin(NET.stops[p], NET.stops[to]) };
+}
+
+function makeJourneys(origin, dest, now, homeWalk, opt) {
+  const O = NET.areas[origin], Dst = NET.areas[dest];
+  const access = O.plats.map(p => ({ s: p, w: homeWalk, from: p }));
+  for (const [j] of NET.near(O, opt.accessR)) if (NET.stops[j].area !== origin) {
+    const from = nearestPlat(origin, NET.stops[j]);
+    access.push({ s: j, w: homeWalk + walkMin(NET.stops[from], NET.stops[j]), from });
+  }
+  const egress = Dst.plats.map(p => ({ s: p, w: 0 }));
+  for (const [j] of NET.near(Dst, opt.egressR)) if (NET.stops[j].area !== dest) egress.push({ s: j, w: egressOf(j, dest).w });
+  const res = raptor(access, now, opt);
+  const out = [];
+  for (let k = 1; k < res.tau.length; k++) {
+    let bestA = INF, bestE = null;
+    for (const e of egress) { const a = res.tau[k][e.s] + e.w * opt.walkFactor; if (a < bestA) { bestA = a; bestE = e; } }
+    if (!bestE || bestA >= INF) continue;
+    const J = reconstruct(res, k, bestE.s);
+    if (!J || !J.rides.length) continue;
+    J.egress = egressOf(J.endWalk ? J.endWalk.from : bestE.s, dest);
+    J.origin = origin; J.homeWalk = homeWalk;
+    out.push(J);
+  }
+  return out;
+}
+
+function signature(J) {
+  if (!J.rides.length) return 'walk';
+  return J.access.s + '|' + J.rides.map(x => x.r + ':' + x.t + ':' + x.from + '>' + x.to).join(',') + '|' + J.egress.s;
+}
+
+// Prepočet cesty s aktuálnymi meškaniami.
+function evalJourney(J, now) {
+  const walkLegs = [];
+  if (!J.rides.length) {
+    const info = NET.walk(J.wFrom, J.wTo);
+    walkLegs.push({ from: J.wFrom, to: J.wTo, info, kind: 'walk' });
+    const total = J.homeWalk + info.min;
+    return { leave: now, arrive: now + total, walkMin: total, walkDist: info.dist + J.homeWalk * WALK_SPEED, climb: info.climb, transfers: 0, rides: [], walkLegs, reserves: [], dep0: null };
+  }
+  const rides = J.rides.map(x => {
+    const rt = tripRT(x.r, x.t, now), T = NET.routes[x.r].trips[x.t];
+    return { ...x, R: NET.routes[x.r], rt, dep: T.times[x.from] + rt.delay, arr: T.times[x.to] + rt.delay, schedDep: T.times[x.from], schedArr: T.times[x.to] };
+  });
+  let walkMinT = J.access.w, walkDist = J.homeWalk * WALK_SPEED, climb = 0;
+  if (J.access.from !== J.access.s) {
+    const info = NET.walk(J.access.from, J.access.s);
+    walkLegs.push({ from: J.access.from, to: J.access.s, info, kind: 'access' });
+    walkDist += info.dist; climb += info.climb;
+  }
+  const reserves = [];
+  for (let i = 0; i < rides.length - 1; i++) {
+    const a = rides[i], b = rides[i + 1], stopA = a.R.stops[a.to], stopB = b.R.stops[b.from];
+    let w = 0, edge = false;
+    if (stopA !== stopB) {
+      const info = NET.walk(stopA, stopB);
+      w = info.min; walkMinT += w; walkDist += info.dist; climb += info.climb;
+      walkLegs.push({ from: stopA, to: stopB, info, kind: 'transfer', idx: i });
+    } else edge = true;
+    const reserve = b.dep - (a.arr + w);
+    reserves.push({ i, stopA, stopB, w, edge, sameArea: NET.stops[stopA].area === NET.stops[stopB].area, req: 0.5, reserve, state: reserve >= 2 ? 'ok' : reserve >= 1 ? 'tight' : 'miss' });
+  }
+  const last = rides[rides.length - 1];
+  if (J.egress.w > 0) {
+    const info = NET.walk(J.egress.s, J.egress.to);
+    walkMinT += J.egress.w; walkDist += info.dist; climb += info.climb;
+    walkLegs.push({ from: J.egress.s, to: J.egress.to, info, kind: 'egress' });
+  }
+  return { leave: rides[0].dep - J.access.w, arrive: last.arr + J.egress.w, walkMin: walkMinT, walkDist, climb, transfers: rides.length - 1, rides, walkLegs, reserves, dep0: rides[0].dep };
+}
+
+const RUNS = [
+  { key: 'fast', walkFactor: 1, penalty: 0, accessR: 450, egressR: 450, rounds: 4 },
+  { key: 'walk', walkFactor: 3, penalty: 0, accessR: 250, egressR: 250, rounds: 4 },
+  { key: 'tr', walkFactor: 1, penalty: 6, accessR: 450, egressR: 450, rounds: 4 },
+  { key: 'surp', walkFactor: 1, penalty: 8, accessR: 450, egressR: 1600, rounds: 3 }
+];
+
+// Varianty „vystúp skôr a dojdi pešo“ a „nečakaj na posledný prestup“.
+function walkVariants(J) {
+  const out = [], dest = J.egress.dest, last = J.rides[J.rides.length - 1], R = NET.routes[last.r];
+  for (let p = last.to - 1; p > last.from && p >= last.to - 4; p--) {
+    const s = R.stops[p];
+    if (NET.stops[s].area === dest) continue;
+    const e = egressOf(s, dest);
+    if (NET.walk(e.s, e.to).dist > 2000) continue;
+    const n = last.to - p;
+    out.push({ ...J, rides: [...J.rides.slice(0, -1), { ...last, to: p }], endWalk: null, egress: e, why: 'early',
+      note: `Vystúp z ${R.line} o ${n === 1 ? 'zastávku' : n + ' zastávky'} skôr (${NET.stops[s].name}) a dojdi pešo.` });
+  }
+  if (J.rides.length >= 2) {
+    const prev = J.rides[J.rides.length - 2], s = NET.routes[prev.r].stops[prev.to];
+    if (NET.stops[s].area !== dest) {
+      const e = egressOf(s, dest);
+      if (NET.walk(e.s, e.to).dist <= 2000) out.push({ ...J, rides: J.rides.slice(0, -1), transfers: J.transfers.slice(0, -1), endWalk: null, egress: e, why: 'drop',
+        note: `Na zastávke ${NET.stops[s].name} nečakaj na ${R.line} a dojdi pešo.` });
+    }
+  }
+  return out;
+}
+
+function plan(origin, dest, now, homeWalk, quick) {
+  if (origin === dest) return [];
+  const cands = new Map();
+  const add = (J, key) => { const sig = signature(J); if (!cands.has(sig)) cands.set(sig, { J, from: new Set([key]) }); else cands.get(sig).from.add(key); };
+  for (const opt of quick ? [RUNS[0], RUNS[3]] : RUNS) for (const J of makeJourneys(origin, dest, now, homeWalk, opt)) add(J, opt.key);
+  const O = NET.areas[origin], Dst = NET.areas[dest];
+  if (!quick && meters(O, Dst) * DETOUR <= 2200) {
+    const wFrom = nearestPlat(origin, Dst), wTo = nearestPlat(dest, NET.stops[wFrom]);
+    add({ rides: [], origin, dest, homeWalk, wFrom, wTo, why: 'walk', note: 'Celú cestu prejdeš pešo.', egress: { dest } }, 'walkonly');
+  }
+  const evalAll = () => [...cands.values()].map(c => ({ ...c, sig: signature(c.J), ev: evalJourney(c.J, now) })).filter(c => c.ev.leave >= now - 0.01);
+  let list = evalAll();
+  if (!list.length) return [];
+  const sortFast = (a, b) => a.ev.arrive - b.ev.arrive || a.ev.transfers - b.ev.transfers || a.ev.walkMin - b.ev.walkMin;
+  let fastest = [...list].sort(sortFast)[0];
+  if (!quick) {
+    for (const line of new Set(fastest.ev.rides.map(x => x.R.line)))
+      for (const J of makeJourneys(origin, dest, now, homeWalk, { ...RUNS[0], ban: new Set([line]) })) add(J, 'alt');
+    for (const c of [...cands.values()]) if (c.J.rides.length) for (const V of walkVariants(c.J)) add(V, 'early');
+    list = evalAll();
+    fastest = [...list].sort(sortFast)[0];
+  }
+  const picks = [{ c: fastest, label: 'Najrýchlejšia teraz', kind: 'fast' }];
+  if (!quick) {
+    const pt = list.filter(c => c.J.rides.length && !c.from.has('early') && c.ev.arrive <= fastest.ev.arrive + 20);
+    const fewest = [...pt].sort((a, b) => a.ev.transfers - b.ev.transfers || a.ev.arrive - b.ev.arrive)[0];
+    const leastWalk = [...pt].sort((a, b) => a.ev.walkMin - b.ev.walkMin || a.ev.arrive - b.ev.arrive)[0];
+    if (fewest) picks.push({ c: fewest, label: 'Najmenej prestupov', kind: 'tr' });
+    if (leastWalk) picks.push({ c: leastWalk, label: 'Najmenej chôdze', kind: 'walk' });
+    const used = new Set(picks.map(p => p.c.sig));
+    const surp = list.filter(c => !used.has(c.sig) && c.J.note && c.ev.walkMin >= fastest.ev.walkMin + 3 && c.ev.arrive <= fastest.ev.arrive + 10)
+      .sort((a, b) => a.ev.arrive - b.ev.arrive || a.ev.transfers - b.ev.transfers)[0];
+    if (surp) { picks.push({ c: surp, label: 'Prekvapivá · viac chôdze', kind: 'surp' }); used.add(surp.sig); }
+    const lineKey = c => c.ev.rides.map(x => x.R.line).join('>');
+    const usedLines = new Set(picks.filter(p => p.kind !== 'surp').map(p => lineKey(p.c)));
+    const alts = list.filter(c => !used.has(c.sig) && c.J.rides.length && !c.from.has('early') && c.ev.arrive <= fastest.ev.arrive + 20)
+      .sort((a, b) => (usedLines.has(lineKey(a)) - usedLines.has(lineKey(b))) || sortFast(a, b));
+    for (const c of alts) {
+      if (usedLines.has(lineKey(c)) && alts.some(x => !usedLines.has(lineKey(x)))) continue;
+      const same = usedLines.has(lineKey(c));
+      usedLines.add(lineKey(c));
+      const nonSurp = new Set(picks.filter(p => p.kind !== 'surp').map(p => p.c.sig)).size;
+      if (nonSurp >= 3) break;
+      picks.push({ c, label: same ? 'Ďalší spoj' : 'Iná možnosť', kind: 'alt' });
+    }
+  }
+  const merged = [];
+  for (const p of picks) { const m = merged.find(x => x.c.sig === p.c.sig); if (m) m.labels.push(p.label); else merged.push({ c: p.c, labels: [p.label], kind: p.kind }); }
+  const order = { fast: 0, tr: 1, walk: 2, alt: 3, surp: 4 };
+  return merged.sort((a, b) => order[a.kind] - order[b.kind]).map(m => ({ J: m.c.J, labels: m.labels, kind: m.kind, sig: m.c.sig }));
+}
+
+function departures(area, now, horizon) {
+  const out = [];
+  for (const p of NET.areas[area].plats) for (const [r, i] of NET.stopRoutes[p]) {
+    const R = NET.routes[r];
+    if (i === R.stops.length - 1) continue;
+    R.trips.forEach((T, t) => {
+      if (T.times[i] < now - 15 || T.times[i] > now + horizon) return;
+      const rt = tripRT(r, t, now), dep = T.times[i] + rt.delay;
+      if (dep < now - 0.2 || dep > now + horizon) return;
+      out.push({ r, t, i, R, rt, dep, sched: T.times[i], plat: NET.stops[p].code });
+    });
+  }
+  return out.sort((a, b) => a.dep - b.dep);
+}
+
+if (typeof module !== 'undefined') module.exports = { buildNetwork, getNet: () => NET, plan, evalJourney, departures, tripRT, delayTrend, vehiclePos, gpsAge, walkInfo, terrain, setElev, elevSrc, slopeClass, earliestTrip, setKnow, nearestPlat, MODES };
+
+</script>
+<script>
+{
+// ===== Pomocníci =====
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hm = m => { m = Math.round(m); m = ((m % 1440) + 1440) % 1440; return Math.floor(m / 60) + ':' + String(m % 60).padStart(2, '0'); };
+const SN = i => NET.stops[i].name;
+const PN = i => NET.stops[i].name + (NET.stops[i].code ? ', nást. ' + NET.stops[i].code : '');
+const AN = i => NET.areas[i].name;
+const ID = n => NET.byName[n];
+const P = {
+  tram: '<path d="M8 2h8M12 2v4"/><rect x="5" y="6" width="14" height="13" rx="3"/><path d="M5 13h14M8 22l1-3M16 22l-1-3"/>',
+  trolley: '<path d="M9 7L7 2M15 7l2-5"/><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M4 13h16M7 22v-3M17 22v-3"/>',
+  bus: '<rect x="4" y="3" width="16" height="15" rx="3"/><path d="M4 11h16M7 21v-3M17 21v-3"/>',
+  walk: '<circle cx="13" cy="4" r="2"/><path d="M13 7l-1.5 7.5M11.5 14.5L9 21M11.5 14.5L15 17v4M12.5 9.5L9 11l-1 3M12.5 9.5l3 2.5 2.5.5"/>',
+  back: '<path d="M15 18l-6-6 6-6"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  swap: '<path d="M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4"/>',
+  pin: '<path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  warn: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17.5v.01"/>',
+  chev: '<path d="M9 6l6 6-6 6"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  route: '<circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h6a4 4 0 0 0 0-8h-4a4 4 0 0 1 0-8h6"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>', map: '<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>'
+};
+const ic = (k, s = 14, w = 2.2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+const chip = R => `<span class="chip" style="background:${R.color};color:${R.text}">${ic(R.mode)}<span class="sr">${MODES[R.mode].name} </span>${esc(R.line)}</span>`;
+const walkTag = min => `<span class="w">${ic('walk', 16, 2)}<span class="sr">pešo </span>${min}<span class="sr"> min</span></span>`;
+const arr = `<span class="ar">${ic('chev', 12, 2.5)}</span>`;
+const pill = (cls, txt) => `<span class="pill ${cls}"><i aria-hidden="true"></i><span>${txt}</span></span>`;
+const fmtDist = m => m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m / 10) * 10 + ' m';
+const plural = (n, a, b, c) => n === 1 ? a : n >= 2 && n <= 4 ? b : c;
+const trText = n => n === 0 ? 'bez prestupu' : n + ' ' + plural(n, 'prestup', 'prestupy', 'prestupov');
+
+// ===== Čas =====
+const fmtParts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Bratislava', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+function rawNow() {
+  const p = Object.fromEntries(fmtParts.formatToParts(new Date()).map(x => [x.type, x.value]));
+  return (+p.hour) * 60 + (+p.minute) + (+p.second) / 60;
+}
+let st, DATA = null, DAYOFF = 0;
+const nowM = () => rawNow() + DAYOFF + (st.sim || 0);
+const HOLI = ['01-01', '01-06', '12-24', '12-25', '12-26'];
+function serviceDay() {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bratislava', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  const early = +p.hour < 3;
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day - (early ? 1 : 0)));
+  const md = String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
+  const wd = d.getUTCDay();
+  return { key: HOLI.includes(md) || wd === 0 ? 'su' : wd === 6 ? 'sa' : 'wd', off: early ? 1440 : 0 };
+}
+const DAYNAME = { wd: 'pracovný deň', sa: 'sobota', su: 'nedeľa a sviatok' };
+const cdText = (t, now) => { const d = t - now; return d < 1 ? 'teraz' : 'o ' + Math.floor(d) + ' min'; };
+const minText = d => d < 1 ? 'teraz' : Math.floor(d) + ' min';
+
+// ===== Stav =====
+const DEF = { start: 'Riazanská', homeWalk: 2, saved: [{ name: 'Do centra', from: 'Riazanská', to: 'Hodžovo nám.' }, { name: 'Na stanicu', from: 'Riazanská', to: 'Hlavná stanica' }] };
+function loadLocal() { try { return JSON.parse(localStorage.getItem('kadial.v2')) || {}; } catch (e) { return {}; } }
+function saveLocal() { try { localStorage.setItem('kadial.v2', JSON.stringify({ start: st.start, homeWalk: st.homeWalk, saved: st.saved })); } catch (e) { } }
+const cur = () => st.stack[st.stack.length - 1];
+
+// ===== Navigácia =====
+let pushed = 0, skipPop = 0;
+function go(v) {
+  cur().sy = window.scrollY;
+  st.stack.push(v);
+  try { history.pushState({ k: st.stack.length }, ''); pushed++; } catch (e) { }
+  render('nav');
+}
+function popView() { if (st.stack.length > 1) { st.stack.pop(); render('pop'); } }
+function back() {
+  popView();
+  if (pushed > 0) { pushed--; skipPop++; try { history.back(); } catch (e) { skipPop--; } }
+}
+addEventListener('popstate', () => { if (skipPop > 0) { skipPop--; return; } if (pushed > 0) pushed--; popView(); });
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2600);
+}
+
+// ===== Spoločné kúsky =====
+function ring(r, t, big) {
+  if (big) return `<svg width="76" height="76" viewBox="0 0 72 72" role="img" aria-label="Čerstvosť GPS polohy"><circle cx="36" cy="36" r="28" fill="none" stroke="#3A3F45" stroke-width="6"/><circle cx="36" cy="36" r="28" fill="none" stroke="#FDBA74" stroke-width="6" stroke-linecap="round" stroke-dasharray="175.9" data-ringbig="${r},${t}" transform="rotate(-90 36 36)"/></svg>`;
+  return `<svg class="ring" width="20" height="20" viewBox="0 0 24 24" role="img" aria-label="Čerstvosť polohy"><circle cx="12" cy="12" r="9" class="rt"/><circle cx="12" cy="12" r="9" class="rf" stroke-dasharray="56.5" data-ring="${r},${t}" transform="rotate(-90 12 12)"/></svg>`;
+}
+function gpsLine(x) {
+  if (x.rt.gps) return `<span class="row mut" style="gap:6px">${ring(x.r, x.t)}<span>poloha <span data-age="${x.r},${x.t}"></span></span></span>`;
+  return `<span class="mut">${x.rt.why === 'nogps' ? 'nevysiela polohu · platí grafikon' : x.rt.why === 'cp' ? 'vozidlo zatiaľ nevidno · platí grafikon' : 'ešte nevyrazila · platí grafikon'}</span>`;
+}
+function delayTag(rt) {
+  if (!rt.gps) return `<span class="tag gray">${rt.why === 'nogps' ? 'bez polohy' : rt.why === 'cp' ? 'podľa CP' : 'grafikon'}</span>`;
+  const sim = ' · sim';
+  return rt.delay > 0 ? `<span class="tag late">+${rt.delay} min${sim}</span>` : `<span class="tag ok">načas${sim}</span>`;
+}
+function spark(trend, color) {
+  const vals = trend.map(v => v ?? 0), mx = Math.max(5, ...vals);
+  const pts = vals.map((v, k) => `${2 + k * 17},${25 - v / mx * 20}`).join(' ');
+  const lastY = 25 - vals[vals.length - 1] / mx * 20;
+  return `<svg width="90" height="28" viewBox="0 0 90 28" aria-hidden="true"><line x1="0" y1="25" x2="90" y2="25" stroke="var(--line)"/><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="87" cy="${lastY}" r="3" fill="${color}"/></svg>`;
+}
+function trendText(trend) {
+  const v = trend.filter(x => x != null);
+  if (v.length < 2) return 'Zatiaľ málo údajov o meškaní.';
+  const last = v[v.length - 1], first = v[0], mid = v[Math.max(0, v.length - 3)];
+  if (last === 0 && Math.max(...v) === 0) return 'Celý čas ide podľa grafikonu.';
+  if (last === mid) return `Mešká +${last} min, posledné minúty sa to nemení.`;
+  if (last > mid) return `Meškanie rastie: teraz +${last} min.`;
+  return `Meškanie klesá: teraz +${last} min (bolo +${Math.max(...v)}).`;
+}
+function piecesOf(info) {
+  const out = [];
+  for (let k = 1; k < info.samples.length; k++) {
+    const a = info.samples[k - 1], b = info.samples[k];
+    const g = (b.ele - a.ele) / Math.max(1, b.d - a.d) * 100;
+    out.push({ d0: a.d, d1: b.d, g, c: slopeClass(g).c });
+  }
+  return out;
+}
+function walkGradient(ev, J) {
+  const parts = [];
+  if (J.homeWalk) parts.push({ len: J.homeWalk * 80, c: '#1E9E50' });
+  for (const L of ev.walkLegs) for (const p of piecesOf(L.info)) parts.push({ len: p.d1 - p.d0, c: p.c });
+  const total = parts.reduce((s, p) => s + p.len, 0) || 1;
+  const merged = [];
+  for (const p of parts) { const m = merged[merged.length - 1]; if (m && m.c === p.c) m.len += p.len; else merged.push({ ...p }); }
+  let acc = 0;
+  const stops = merged.map(p => { const a = acc / total * 100; acc += p.len; return `${p.c} ${a.toFixed(1)}% ${(acc / total * 100).toFixed(1)}%`; });
+  return 'linear-gradient(90deg,' + stops.join(',') + ')';
+}
+function legsRow(ev, J) {
+  const out = [];
+  if (!J.rides.length) return walkTag(ev.walkMin) + `<span class="mut">celé pešo</span>`;
+  if (J.access.w) out.push(walkTag(J.access.w));
+  ev.rides.forEach((x, i) => {
+    out.push(chip(x.R));
+    const r = ev.reserves[i];
+    if (r) out.push(r.w ? walkTag(r.w) : `<span class="tag gray">hrana–hrana</span>`);
+  });
+  if (J.egress.w) out.push(walkTag(J.egress.w));
+  return out.filter(Boolean).join(arr);
+}
+function firstStatus(ev, J, now) {
+  const a = ev.rides[0];
+  if (!a) return pill('ok', 'Celú cestu prejdeš pešo, nič ťa nezdrží.');
+  const L = a.R.line;
+  if (!a.rt.gps) return a.rt.why === 'nogps' ? pill('gray', `${L} nevysiela polohu · podľa grafikonu ${hm(a.dep)}`) : a.rt.why === 'cp' ? pill('gray', `${L} zatiaľ nevidno naživo · podľa grafikonu ${hm(a.dep)}`) : pill('gray', `${L} podľa grafikonu · odchod ${hm(a.dep)}`);
+  if (a.rt.delay > 0 && a.schedDep < now + J.access.w) return pill('late', `Podľa grafikonu ti ${L} ušla o ${hm(a.schedDep)}, ale mešká ${a.rt.delay} min — stihneš ju.`);
+  if (a.rt.delay > 0) return pill('late', `${L} mešká ${a.rt.delay} min · odchod ${hm(a.dep)}`);
+  return pill('ok', `${L} ide načas · odchod ${hm(a.dep)}`);
+}
+
+// ===== Domov =====
+const fmtD = d => d && d.length === 8 ? `${+d.slice(6)}. ${+d.slice(4, 6)}. ${d.slice(0, 4)}` : '';
+const VALID = () => { const v = DATA && DATA.valid; return v && v[0] && v[1] ? `platné ${fmtD(v[0]).replace(/ \d{4}$/, v[0].slice(0, 4) === v[1].slice(0, 4) ? '' : ' ' + v[0].slice(0, 4))} – ${fmtD(v[1])}` : ''; };
+const RT_SRC = () => 'zatiaľ simulované';
+const GPS_SCALE = () => 10;
+const SRC = () => `Cestovné poriadky: Dopravný podnik Bratislava (otvorené dáta, CC BY 4.0, zdroj: Mesto Bratislava, data.bratislava.sk)${VALID() ? ', ' + VALID() : ''}; obnovujú sa automaticky každý deň. Polohy a meškania vozidiel sú zatiaľ simulované — skutočné meškania vidíš cez „Skutočné meškania naživo“.`;
+function vHome() {
+  const now = nowM(), s = ID(st.start);
+  const cards = st.saved.map((x, k) => {
+    const o = plan(ID(x.from), ID(x.to), now, ID(x.from) === s ? st.homeWalk : 0, true)[0];
+    const head = `<div class="sp"><div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:17px">${esc(x.name)}</b><span class="mut">${esc(x.from)} → ${esc(x.to)}</span></div>`;
+    if (st.edit) return `<div class="card">${head}</div><button class="del" data-a="del" data-k="${k}">Odstrániť</button></div>`;
+    if (!o) return `<button class="card" data-a="saved" data-k="${k}">${head}<div style="text-align:right"><span class="mut">teraz nič nejde</span></div></div></button>`;
+    const ev = evalJourney(o.J, now);
+    return `<button class="card" data-a="saved" data-k="${k}">${head}<div style="display:flex;flex-direction:column;align-items:flex-end"><span class="mut">vyraz</span><span class="big" style="color:var(--acc);font-size:24px" data-cd="${ev.leave - 1}"></span><span class="mut">príchod ${hm(ev.arrive)}</span></div></div><div class="row">${legsRow(ev, o.J)}</div>${firstStatus(ev, o.J, now)}</button>`;
+  }).join('');
+  const deps = departures(s, now, 40).slice(0, 5);
+  return `
+  ${st.sim ? `<div class="night"><span>Ukazujem simulovaný čas ${hm(now)}.</span><button class="btn s o" data-a="unsim">Späť na skutočný čas</button></div>` : ''}
+  <button class="card start" data-lp="start" aria-label="Vychádzam zo zastávky ${esc(st.start)}. Podrž a zmeň zastávku.">
+    <span style="color:var(--acc)">${ic('pin', 26, 2)}</span>
+    <span class="tx"><span class="mut">Vychádzam z</span><b>${esc(st.start)}</b><span class="mut">pešo ${st.homeWalk} min k zastávke · podrž a zmeň</span></span>
+    <span class="hold" aria-hidden="true"></span>
+  </button>
+  <button class="card srch" data-a="search">${ic('search', 22, 2.2)}<span>Kam ideš?</span></button>
+  <div class="sec"><h2>Moje trasy</h2><button class="lnk" data-a="edit">${st.edit ? 'Hotovo' : 'Upraviť'}</button></div>
+  ${cards || '<p class="mut">Zatiaľ žiadne. Trasu si uložíš v detaile spojenia.</p>'}
+  <div class="sec"><h2>Odchody · ${esc(st.start)}</h2><button class="lnk" data-a="deps">Všetky</button></div>
+  <div class="lst">${deps.map(depRow).join('') || '<p class="mut" style="padding:12px 0">V najbližších 40 minútach odtiaľto nič nejde.</p>'}</div>
+  ${liveLink(st.start)}
+  ${!deps.length && !st.sim ? `<div class="night"><span>Ak chceš appku vyskúšať v rannej špičke, posuň si čas.</span><button class="btn s" data-a="sim">Posunúť na 7:40</button></div>` : ''}
+  <p class="note">${SRC()} Dnes platí cestovný poriadok: ${DAYNAME[NET.day]}.</p>`;
+}
+// Živé odchody: kdejemhd.sk (nezávislý web, údaje DPB) – otvorí sa mimo appky
+const slugKJ = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const liveLink = n => `<a class="card live" href="https://kdejemhd.sk/zastavka/${slugKJ(n)}" target="_blank" rel="noopener"><span class="tx"><b>Skutočné meškania naživo</b><span class="mut">${esc(n)} na kdejemhd.sk · údaje DPB · otvorí sa v prehliadači</span></span><span aria-hidden="true" style="font-size:20px">↗</span></a>`;
+function depRow(d) {
+  const now = nowM(), missed = d.sched < now - 0.2 && d.rt.gps;
+  const pl = d.plat ? `nást. ${esc(d.plat)} · ` : '';
+  const sub = missed ? `<span style="font-size:12px;color:var(--li)">${pl}podľa grafikonu už ušla (${hm(d.sched)})</span>` : `<span class="mut" style="font-size:12px">${pl}grafikon ${hm(d.sched)}</span>`;
+  return `<div class="dep">${chip(d.R)}<span class="n"><b>${esc(d.R.head)}</b>${sub}</span><span class="m"><b data-cdm="${d.dep}" ${d.rt.gps ? '' : 'style="color:var(--mut)"'}></b>${delayTag(d.rt)}</span></div>`;
+}
+
+// ===== Hľadanie =====
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function areaItem(a, act) {
+  const L = NET.areaLines[a.i], more = L.length > 7 ? `<span class="mut">+${L.length - 7}</span>` : '';
+  return `<button class="stop" data-a="${act}" data-s="${a.i}"><b>${esc(a.name)}</b><span class="row" style="gap:4px;justify-content:flex-end;max-width:58%">${L.slice(0, 7).map(chip).join('')}${more}</span></button>`;
+}
+function stopList(q, act) {
+  const nq = norm((q || '').trim());
+  if (!nq) {
+    const fav = [...new Set([st.start, ...st.saved.flatMap(x => [x.from, x.to])])].map(ID).filter(i => i != null);
+    return `<p class="mut" style="padding:8px 0">Napíš aspoň kúsok názvu, napríklad „riaz“. V Bratislave je ${NET.areas.length} zastávok.</p>${fav.length ? '<h2 style="margin-top:8px">Tvoje zastávky</h2>' + fav.map(i => areaItem(NET.areas[i], act)).join('') : ''}`;
+  }
+  const hits = NET.areas.filter(a => NET.areaLines[a.i].length && norm(a.name).includes(nq))
+    .sort((a, b) => (norm(a.name).startsWith(nq) ? 0 : 1) - (norm(b.name).startsWith(nq) ? 0 : 1) || a.name.localeCompare(b.name, 'sk'));
+  return hits.slice(0, 40).map(a => areaItem(a, act)).join('') || '<p class="mut" style="padding:12px 0">Takú zastávku nepoznám.</p>';
+}
+function vSearch() {
+  return `<label class="sr" for="q">Kam ideš</label><input class="inp" id="q" type="search" autocomplete="off" placeholder="Zastávka, kam ideš" value="${esc(st.q || '')}">
+  <div id="ql">${stopList(st.q, 'dest')}</div>`;
+}
+
+// ===== Možnosti =====
+function vResults(v, fresh) {
+  const now = nowM();
+  if (fresh || !v.opts) { setKnow(now); v.opts = plan(v.from, v.to, now + v.shift, v.from === ID(st.start) ? st.homeWalk : 0, false); v.at = Date.now(); }
+  const t0 = now + v.shift;
+  const evs = v.opts.map(o => evalJourney(o.J, t0));
+  const maxD = Math.max(1, ...evs.map(e => e.walkDist));
+  const fast = evs[0];
+  const cards = v.opts.map((o, k) => {
+    const ev = evs[k], J = o.J, surp = o.kind === 'surp';
+    const leave = Math.max(t0, ev.leave - 1);
+    const meta = `vyraz ${v.shift ? hm(leave) : cdText(leave, now)} · ${Math.round(ev.arrive - t0)} min · ${trText(ev.transfers)}`;
+    const w = Math.max(8, ev.walkDist / maxD * 120);
+    const climb = Math.round(ev.climb);
+    const extra = surp && fast ? `<span style="display:block;font-size:14px">${esc(J.note || '')} V cieli si ${hm(ev.arrive)} namiesto ${hm(fast.arrive)}${climb ? `, vyjdeš ${climb} m do kopca` : ''}.</span>` : '';
+    return `<button class="card opt ${k === 0 ? 'best' : ''} ${surp ? 'surp' : ''}" data-a="opt" data-k="${k}">
+      <div class="sp"><div style="display:flex;flex-direction:column;gap:3px"><span class="lab">${surp ? ic('bulb', 16, 2) : ''}${o.labels.map(esc).join(' · ')}</span><span class="mut">${meta}</span></div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end"><span class="big">${hm(ev.arrive)}</span><span class="mut" style="font-size:12px">príchod</span></div></div>
+      <div class="row">${legsRow(ev, J)}</div>
+      <div class="wb"><span class="tr" aria-hidden="true"><span style="width:${w.toFixed(0)}px;background:${walkGradient(ev, J)}"></span></span><span>pešo ${fmtDist(ev.walkDist)} · <b style="color:${climb >= 8 ? 'var(--li)' : 'inherit'}">↑ ${climb} m</b></span></div>
+      ${surp ? extra : firstStatus(ev, J, now)}
+    </button>`;
+  }).join('');
+  const shifts = [[0, 'Teraz'], [15, '+15 min'], [30, '+30 min'], [60, '+1 h']];
+  return `<div class="ft"><div class="box"><div><span>Z</span>${esc(AN(v.from))}</div><div><span>Do</span>${esc(AN(v.to))}</div></div><button class="rb" data-a="swap" aria-label="Vymeniť smer">${ic('swap', 20, 2)}</button></div>
+  <div class="seg" role="group" aria-label="Odchod">${shifts.map(([m, t]) => `<button data-a="shift" data-m="${m}" aria-pressed="${v.shift === m}">${t}</button>`).join('')}</div>
+  <span class="row mut" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc)"></span>meškania: ${RT_SRC()} · aktualizované <span data-since></span></span>
+  ${cards || `<div class="card"><b>Nenašiel som spojenie.</b><span class="mut">V najbližšom čase tadiaľto nič nejde. Skús iný čas alebo inú zastávku.</span></div>`}
+  <p class="note">Pásik = koľko pôjdeš pešo, v rovnakej mierke pri všetkých možnostiach. Zelená je rovina, tmavočervená prudko do kopca.</p><p class="note">${ELEVNOTE()}</p><p class="note">${SRC()}</p>`;
+}
+
+// ===== Detail =====
+function liveCard(ev, J, now) {
+  const a = ev.rides[0]; if (!a) return '';
+  const R = a.R, b = a.from, i0 = Math.max(0, b - 2), p = vehiclePos(a.r, a.t, now);
+  const span = Math.max(1, b - i0);
+  let pct, vehNote = '';
+  if (!a.rt.gps) { pct = null; }
+  else if (p < 0) { pct = 0; vehNote = `ešte stojí na konečnej (${esc(SN(R.stops[0]))})`; }
+  else if (p < i0) { pct = 0; vehNote = `ešte ${Math.ceil(b - p)} ${plural(Math.ceil(b - p), 'zastávka', 'zastávky', 'zastávok')} pred tebou`; }
+  else pct = Math.min(100, (p - i0) / span * 100);
+  const cols = [];
+  for (let i = i0; i <= b; i++) cols.push(i);
+  const youAt = now + J.access.w, res = a.dep - youAt;
+  const trend = delayTrend(a.r, a.t, now);
+  const left = (pct ?? 0);
+  return `<section class="card" aria-label="Kde je tvoja ${esc(R.line)}">
+    <div class="row" style="gap:8px">${chip(R)}<b style="flex:1;font-size:15px">Kde je práve teraz</b>${gpsLine(a)}</div>
+    ${a.rt.gps ? `<div class="strip"><div class="base"></div><div class="go" style="left:calc(6px + (100% - 12px) * ${(left / 100).toFixed(3)})"></div>
+      <div class="cols" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${cols.map((i, k) => `<div style="align-items:${k === 0 && cols.length > 1 ? 'flex-start' : k === cols.length - 1 ? 'flex-end' : 'center'}">${i === b ? '<span class="me"></span>' : '<span class="dot"></span>'}<span style="${i === b ? 'font-weight:700;color:var(--ink)' : ''}">${esc(SN(R.stops[i]))}${i === b ? (NET.stops[R.stops[i]].code ? ' ' + esc(NET.stops[R.stops[i]].code) : '') + ' · ty' : ''}</span></div>`).join('')}</div>
+      <span class="chip veh" style="background:${R.color};color:${R.text};left:calc(6px + (100% - 12px) * ${(left / 100).toFixed(3)});height:22px;font-size:12px;padding:0 6px">${ic(R.mode, 12)}${esc(R.line)}</span></div>
+      ${vehNote ? `<span class="mut">${vehNote}</span>` : ''}` : ''}
+    <div class="nums"><div><span class="mut">${esc(R.line)} príde</span><b>${hm(a.dep)}</b></div><div><span class="mut">ty tam budeš</span><b>${hm(youAt)}</b></div><div><span class="mut">rezerva</span><b style="color:${res >= 1 ? 'var(--oi)' : 'var(--li)'}">${res >= 0 ? Math.floor(res) + ' min' : 'ujde ti'}</b></div></div>
+    ${a.rt.gps ? `<div class="row" style="gap:12px;flex-wrap:nowrap">${spark(trend, a.rt.delay ? '#C2410C' : '#166534')}<span style="font-size:13px">${trendText(trend)}</span></div>
+    <span class="mut" style="font-size:12px">Ukážka: polohu vozidla zatiaľ simulujem, kým nenapojíme dáta DPB naživo.</span>` : `<span class="mut">Toto vozidlo neposiela polohu, ukazujem čas podľa grafikonu.</span>`}
+  </section>`;
+}
+function trButton(r) {
+  const head = r.state === 'ok' ? 'Stihneš' : r.state === 'tight' ? 'Tesné' : 'Nestihneš';
+  const sub = r.reserve < 0 ? `chýba ${Math.ceil(-r.reserve)} min` : r.state === 'miss' ? `rezerva len ${Math.floor(r.reserve)} min, nestačí` : `rezerva ${Math.floor(r.reserve)} min`;
+  const col = r.state === 'ok' ? 'var(--oi)' : r.state === 'tight' ? 'var(--li)' : 'var(--bi)';
+  const bg = r.state === 'ok' ? 'var(--ob)' : r.state === 'tight' ? 'var(--lb)' : 'var(--bb)';
+  return `<button class="trb ${r.state}" style="background:${bg}" data-a="tr" data-i="${r.i}"><span style="color:${col};flex:none">${ic(r.state === 'ok' ? 'check' : 'warn', 22, 2.2)}</span><span><b style="color:${col}">${head}</b><small>${sub}</small></span><span style="color:${col};flex:none">${ic('chev', 16, 2.5)}</span></button>`;
+}
+function tlRow(time, timeColor, rail, body) {
+  return `<div class="tl"><span class="tm" style="${timeColor ? 'color:' + timeColor : ''}">${time}</span><div class="rl">${rail}</div><div class="c">${body}</div></div>`;
+}
+const railWalk = '<span class="d"></span><span class="l" style="border-left:3px dotted var(--mut)"></span>';
+const railRide = c => `<span class="d" style="border:3px solid ${c};width:14px;height:14px;margin-top:2px"></span><span class="l" style="width:4px;background:${c};margin-top:0"></span>`;
+const railEnd = '<span class="d" style="background:var(--ink)"></span>';
+function walkBtn(from, to, txt) { return `<button class="wl" data-a="walk" data-f="${from}" data-t="${to}">${ic('map', 16, 2)}${txt}</button>`; }
+function vDetail(v) {
+  const now = nowM(); setKnow(now);
+  const J = v.J, ev = evalJourney(J, now), dest = J.egress.dest;
+  const a0 = ev.rides[0];
+  const rec = Math.max(now, ev.leave - 1);
+  const missed = ev.leave < now - 0.3;
+  const rows = [];
+  if (J.access.w) {
+    const other = NET.stops[J.access.s].area !== J.origin;
+    rows.push(tlRow(missed ? hm(ev.leave) : cdText(rec, now) === 'teraz' ? hm(now) : hm(rec), '', railWalk, `<b>Pešo ${J.access.w} min</b><span class="mut">na zastávku ${esc(PN(J.access.s))}${other ? ' (od zastávky ' + esc(AN(J.origin)) + ')' : ''}</span>${other ? walkBtn(J.access.from, J.access.s, 'Trasa pešo a stúpanie') : ''}`));
+  }
+  ev.rides.forEach((x, i) => {
+    const R = x.R, c = R.color;
+    const nSt = x.to - x.from;
+    rows.push(tlRow(hm(x.dep), x.rt.delay ? 'var(--acc)' : '', railRide(c), `<div class="row" style="gap:8px">${chip(R)}<b style="font-size:15px">smer ${esc(R.head)}</b></div>
+      <div class="row" style="gap:8px">${x.rt.delay ? `<span class="mut"><s>${hm(x.schedDep)}</s> podľa grafikonu</span>` : ''}${delayTag(x.rt)}</div>
+      <span class="mut">${esc(PN(R.stops[x.from]))} → ${esc(SN(R.stops[x.to]))} · ${nSt} ${plural(nSt, 'zastávka', 'zastávky', 'zastávok')} · ${x.arr - x.dep} min</span>`));
+    const r = ev.reserves[i];
+    if (r) {
+      const how = r.edge ? `hrana–hrana: na tom istom nástupišti${NET.stops[r.stopA].code ? ' ' + esc(NET.stops[r.stopA].code) : ''}` : r.sameArea ? `na nástupište ${esc(NET.stops[r.stopB].code)} · pešo ${r.w} min` : `pešo ${r.w} min na zastávku ${esc(PN(r.stopB))}`;
+      rows.push(tlRow(hm(x.arr), '', railWalk, `<b>${esc(SN(r.stopA))} · prestup</b><span class="mut">${how}</span>${!r.sameArea ? walkBtn(r.stopA, r.stopB, 'Trasa pešo a stúpanie') : ''}${trButton(r)}`));
+    }
+  });
+  const last = ev.rides[ev.rides.length - 1];
+  if (J.egress.w) rows.push(tlRow(hm(last.arr), '', railWalk, `<b>${esc(SN(J.egress.s))} · pešo ${J.egress.w} min</b><span class="mut">do cieľa ${esc(AN(dest))}</span>${walkBtn(J.egress.s, J.egress.to, 'Trasa pešo a stúpanie')}`));
+  rows.push(tlRow(`<b>${hm(ev.arrive)}</b>`, '', railEnd, `<b>Cieľ · ${esc(AN(dest))}</b>`));
+  return `${missed ? `<div class="night"><b>Tento spoj ti už ušiel.</b><button class="btn s" data-a="replan">Nájsť nové spojenie</button></div>` : ''}
+  <div class="hero"><small>Vyraz</small><span class="bg" data-cd="${rec}"></span><span style="font-size:15px;font-weight:500">príchod ${hm(ev.arrive)} · ${Math.round(ev.arrive - now)} min · ${trText(ev.transfers)}</span>${a0 ? `<small>Najneskôr o ${hm(ev.leave)}, inak ti ${esc(a0.R.line)} ujde.</small>` : ''}</div>
+  ${liveCard(ev, J, now)}
+  <div class="card" style="padding-top:18px;gap:0">${rows.join('')}</div>
+  <button class="btn" data-a="notify">Upozorni ma, keď treba vyraziť</button>
+  <button class="btn o" data-a="save">Uložiť do Mojich trás</button>`;
+}
+
+// ===== Prestup naživo =====
+function vTransfer(v) {
+  const now = nowM(); setKnow(now);
+  const J = v.J, ev = evalJourney(J, now), r = ev.reserves[v.i];
+  if (!r) return '<p class="mut">Prestup sa nenašiel.</p>';
+  const a = ev.rides[v.i], b = ev.rides[v.i + 1];
+  const st0 = { ok: ['Stihneš', '#86EFAC'], tight: ['Tesné', '#FDBA74'], miss: ['Nestihneš', '#FCA5A5'] }[r.state];
+  const ready = a.arr + r.w;
+  const t0 = Math.min(a.arr, b.dep) - 1, t1 = Math.max(ready, b.dep) + 1, span = Math.max(4, t1 - t0);
+  const X = t => ((t - t0) / span * 100).toFixed(2) + '%';
+  const LX = t => { const p = (t - t0) / span * 100; return `left:${p.toFixed(2)}%` + (p < 20 ? ';transform:translateX(-6px)' : p > 80 ? ';transform:translateX(calc(-100% + 6px))' : ''); };
+  const okRes = b.dep >= ready;
+  const rsL = okRes ? ready : b.dep, rsR = okRes ? b.dep : ready;
+  const rsTxt = !okRes ? `chýba ${Math.ceil(ready - b.dep)} min` : r.state === 'miss' ? `len ${Math.floor(b.dep - ready)} min` : `rezerva ${Math.floor(b.dep - ready)} min`;
+  const rsCol = okRes ? (r.state === 'ok' ? 'var(--oi)' : 'var(--li)') : 'var(--bi)';
+  const rsBg = okRes ? (r.state === 'ok' ? 'var(--ob)' : 'var(--lb)') : 'var(--bb)';
+  const ticks = []; for (let t = Math.ceil(t0); t <= t1; t += Math.max(1, Math.round(span / 4))) ticks.push(t);
+  const how = r.edge ? 'ty: hrana–hrana' : r.sameArea ? `ty: na nástupište ${NET.stops[r.stopB].code}, ${r.w} min` : `ty pešo ${r.w} min`;
+  const veh = (x, role) => {
+    const p = vehiclePos(x.r, x.t, now), target = role === 'in' ? x.to : x.from, stopName = SN(x.R.stops[target]);
+    let where;
+    if (!x.rt.gps) where = x.rt.why === 'nogps' ? 'Nevysiela polohu, platí grafikon' : x.rt.why === 'cp' ? 'Vozidlo zatiaľ nevidno naživo, platí grafikon' : 'Ešte nevyrazila, platí grafikon';
+    else if (p < 0) where = `Ešte stojí na konečnej (${SN(x.R.stops[0])})`;
+    else if (p >= target) where = role === 'in' ? `Už je na zastávke ${stopName}` : `Už odišla zo zastávky ${stopName}`;
+    else { const n = Math.ceil(target - p); where = `Teraz ${n} ${plural(n, 'zastávka', 'zastávky', 'zastávok')} pred zastávkou ${stopName}`; }
+    const trend = delayTrend(x.r, x.t, now);
+    return `<section class="card" aria-label="${esc(x.R.line)}"><div class="row" style="gap:8px">${chip(x.R)}<b style="flex:1;font-size:15px">${role === 'in' ? 'ťa privezie' : 'na teba počká'}</b>${x.rt.gps ? `<span class="row mut" style="gap:6px">${ring(x.r, x.t)}<span data-age="${x.r},${x.t}"></span></span>` : ''}</div>
+      <div class="sp" style="align-items:center"><span style="font-size:14px">${role === 'in' ? 'príde na ' + esc(stopName) : 'odíde zo zastávky ' + esc(stopName)}</span><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="big" style="font-size:20px">${hm(role === 'in' ? x.arr : x.dep)}</span>${delayTag(x.rt)}</span></div>
+      ${x.rt.gps ? `<div class="row" style="gap:12px;flex-wrap:nowrap">${spark(trend, x.rt.delay ? '#C2410C' : '#166534')}<span style="font-size:13px">${trendText(trend)}</span></div>` : ''}
+      <span class="mut" style="font-size:12px">${esc(where)}</span></section>`;
+  };
+  // Plán B
+  const dest = J.egress.dest, alts = [];
+  const nb = earliestTrip(b.r, b.from, b.dep + 0.5, now);
+  if (nb >= 0) {
+    const nd = NET.routes[b.r].trips[nb].times[b.from] + tripRT(b.r, nb, now).delay;
+    const o = plan(NET.stops[r.stopB].area, dest, nd - 0.01, 0, true)[0];
+    if (o) alts.push([`Ďalšia ${b.R.line} o ${hm(nd)}`, evalJourney(o.J, nd - 0.01).arrive]);
+  }
+  if (NET.stops[r.stopA].area !== dest) {
+    const to = nearestPlat(dest, NET.stops[r.stopA]), info = NET.walk(r.stopA, to);
+    if (info.dist <= 2200) alts.push([`Pešo zo zastávky ${SN(r.stopA)}, ${info.min} min`, a.arr + info.min, r.stopA, to]);
+  }
+  const slack = Math.floor(b.dep - ready - (r.w ? 0.5 : r.req));
+  const risk = r.state === 'miss' ? `Prestup podľa údajov naživo nestihneš. Máš tieto možnosti:` : slack > 0 ? `Nestihneš, ak ${esc(a.R.line)} nazbiera ešte viac ako ${slack} min. Vtedy ťa upozorním a máš pripravené:` : `Rezerva je tesná, akékoľvek ďalšie meškanie ${esc(a.R.line)} ju zje. Pre istotu:`;
+  return `<div class="hero" style="flex-direction:row;align-items:center;gap:16px"><div style="flex:1;display:flex;flex-direction:column;gap:4px"><small>Prestup na ${esc(b.R.line)} · ${esc(SN(r.stopA))}</small><span class="sg" style="font-size:40px;font-weight:700;line-height:1;color:${st0[1]}">${st0[0]}</span><span style="font-size:15px;font-weight:500">${rsTxt}</span></div>
+    ${a.rt.gps ? `<div style="position:relative;width:76px;height:76px;flex:none">${ring(a.r, a.t, true)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b class="sg" style="font-size:18px" data-agenum="${a.r},${a.t}"></b><small style="font-size:12px;color:#C9CED4">od GPS</small></div></div>` : ''}</div>
+  <section class="card"><h2>Ako to vychádza</h2>
+    <div class="ax">
+      <span class="lb" style="${LX(a.arr)};top:0">${esc(a.R.line)} príde ${hm(a.arr)}</span>
+      <span class="bar" style="left:0;width:${X(a.arr)};top:26px;background:${a.R.color}"></span>
+      <span class="pt" style="left:${X(a.arr)};top:22px;border-color:${a.R.color}"></span>
+      ${r.w ? `<span style="left:${X(a.arr)};width:calc(${X(ready)} - ${X(a.arr)});top:58px;border-top:3px dotted var(--mut)"></span>` : ''}
+      <span class="lb" style="${LX((a.arr + ready) / 2)};top:78px;font-weight:400;color:var(--mut);font-size:12px">${how}</span>
+      <span class="rs" style="left:${X(rsL)};width:calc(${X(rsR)} - ${X(rsL)});min-width:4px;top:44px;border-color:${rsCol};background:${rsBg};color:${rsCol}">${rsTxt}</span>
+      <span class="lb" style="${LX(b.dep)};top:98px">${esc(b.R.line)} odíde ${hm(b.dep)}</span>
+      <span class="bar" style="left:${X(b.dep)};right:0;top:122px;background:${b.R.color}"></span>
+      <span class="pt" style="left:${X(b.dep)};top:118px;border-color:${b.R.color}"></span>
+      <span style="left:0;right:0;top:146px;height:1px;background:var(--line)"></span>
+      ${ticks.map(t => `<span class="tk" style="${LX(t)};top:152px">${hm(t)}</span>`).join('')}
+    </div>
+    <p class="mut" style="font-size:12px">Počíta s meškaním oboch spojov, nie len s grafikonom. Meškania: ${RT_SRC()}.</p></section>
+  ${veh(a, 'in')}${veh(b, 'out')}
+  <section class="card"><h2>Čo ak sa to zmení</h2><p style="font-size:14px">${risk}</p>
+    <div style="background:var(--soft);border-radius:10px;padding:0 12px">${alts.map(([t, arrv, ws, wt]) => `<div class="sp" style="align-items:center;padding:12px 0;border-bottom:1px solid var(--line)"><span style="font-size:14px;font-weight:500">${esc(t)}</span><span style="font-size:14px;white-space:nowrap">v cieli <b>${hm(arrv)}</b></span></div>${ws != null ? `<div style="padding:8px 0">${walkBtn(ws, wt, 'Ukáž pešiu trasu')}</div>` : ''}`).join('') || '<p class="mut" style="padding:12px 0">Náhradu teraz nevidím.</p>'}</div>
+    <button class="btn" data-a="notify">Upozorni ma, ak rezerva klesne</button></section>`;
+}
+
+// ===== Pešia trasa so stúpaním =====
+const ELEVNOTE = () => elevSrc() ? 'Výšky: SRTM v4.1 od CGIAR-CSI (z dát NASA/USGS), mriežka asi 90 m; satelitný model občas zachytí aj stromy a strechy.' : 'Výšky sa nepodarilo načítať, ukazujem len hrubý odhad terénu.';
+function sectionsOf(info) {
+  const n = info.dist < 220 ? 1 : info.dist < 550 ? 2 : 3, S = info.samples, out = [];
+  for (let k = 0; k < n; k++) {
+    const i0 = Math.round(k / n * (S.length - 1)), i1 = Math.round((k + 1) / n * (S.length - 1));
+    let gain = 0, loss = 0;
+    for (let i = i0 + 1; i <= i1; i++) { const dh = S[i].ele - S[i - 1].ele; if (dh > 0) gain += dh; else loss -= dh; }
+    const len = S[i1].d - S[i0].d, g = gain / Math.max(1, len) * 100, cls = slopeClass(g);
+    const down = loss > gain + 1;
+    const desc = down ? `Z kopca, klesá asi o ${Math.round(loss)} m.` : g < 1 ? 'Rovinka, sklon pod 1 %.' : `${cls.label === 'Mierne' ? 'Mierne do kopca' : cls.label === 'Prudko' ? 'Prudko do kopca' : cls.label}, okolo ${g.toFixed(1).replace('.', ',')} %.`;
+    out.push({ i0, i1, len, gain, loss, g, c: cls.c, name: down ? 'Z kopca' : cls.label, desc });
+  }
+  return out;
+}
+function walkMap(info, A, B, secs, sel) {
+  const W = 340, H = 220, lat0 = (A.lat + B.lat) / 2, kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110540;
+  const pts = [A, B].map(p => [(p.lon - A.lon) * kx, (A.lat - p.lat) * ky]);
+  const minX = Math.min(pts[0][0], pts[1][0]), maxX = Math.max(pts[0][0], pts[1][0]), minY = Math.min(pts[0][1], pts[1][1]), maxY = Math.max(pts[0][1], pts[1][1]);
+  const spanM = Math.max(500, (maxX - minX) * 1.5, (maxY - minY) * 1.5 * W / H);
+  const s = W / spanM, cx = (minX + maxX) / 2, cy = (minY + maxY) / 2;
+  const P2 = p => [W / 2 + ((p.lon - A.lon) * kx - cx) * s, H / 2 + ((A.lat - p.lat) * ky - cy) * s];
+  const inB = ([x, y]) => x > -20 && x < W + 20 && y > -20 && y < H + 20;
+  let g = `<rect width="${W}" height="${H}" fill="var(--soft)"/>`;
+  const drawn = new Set();
+  NET.routes.forEach(R => {
+    if (drawn.has(R.line)) return;
+    const ps = R.stops.map(i => P2(NET.stops[i]));
+    if (!ps.some(inB)) return;
+    drawn.add(R.line);
+    g += `<polyline points="${ps.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ')}" fill="none" stroke="${R.color}" stroke-opacity=".3" stroke-width="3" stroke-linejoin="round"/>`;
+  });
+  const labeled = [];
+  NET.areas.forEach(S => {
+    if (S.i === A.area || S.i === B.area) return;
+    const p = P2(S); if (!inB(p)) return;
+    g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="var(--card)" stroke="var(--mut)" stroke-width="1.5"/>`;
+    if (p[0] > 10 && p[0] < W - 10 && p[1] > 14 && p[1] < H - 6 && labeled.every(q => Math.hypot(q[0] - p[0], q[1] - p[1]) > 46)) {
+      labeled.push(p);
+      g += `<text x="${(p[0] + 6).toFixed(1)}" y="${(p[1] - 6).toFixed(1)}" font-size="12" fill="var(--mut)" stroke="var(--soft)" stroke-width="3" paint-order="stroke" text-anchor="${p[0] > W - 90 ? 'end' : 'start'}">${esc(S.name)}</text>`;
+    }
+  });
+  const S = info.samples, sp = S.map(P2);
+  const secOf = i => secs.findIndex(x => i > x.i0 && i <= x.i1);
+  for (let i = 1; i < S.length; i++) if (secOf(i) === sel) g += `<line x1="${sp[i - 1][0].toFixed(1)}" y1="${sp[i - 1][1].toFixed(1)}" x2="${sp[i][0].toFixed(1)}" y2="${sp[i][1].toFixed(1)}" stroke="var(--ink)" stroke-width="12" stroke-linecap="round"/>`;
+  piecesOf(info).forEach((p, k) => { g += `<line x1="${sp[k][0].toFixed(1)}" y1="${sp[k][1].toFixed(1)}" x2="${sp[k + 1][0].toFixed(1)}" y2="${sp[k + 1][1].toFixed(1)}" stroke="${p.c}" stroke-width="6" stroke-linecap="round"/>`; });
+  const [ax, ay] = sp[0], [bx, by] = sp[sp.length - 1];
+  g += `<circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="7" fill="var(--card)" stroke="#C8102E" stroke-width="3"/><circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="8" fill="var(--ink)"/>`;
+  const lab = (x, y, t, bold) => `<text x="${Math.min(W - 6, Math.max(6, x)).toFixed(1)}" y="${(y < 26 ? y + 22 : y - 12).toFixed(1)}" font-size="13" font-weight="${bold}" fill="var(--ink)" stroke="var(--soft)" stroke-width="3.5" paint-order="stroke" text-anchor="${x > W * 0.62 ? 'end' : x < W * 0.38 ? 'start' : 'middle'}">${esc(t)}</text>`;
+  g += lab(ax, ay, A.name, 600) + lab(bx, by, B.name, 700);
+  const bar = 100 * s;
+  g += `<g transform="translate(12 ${H - 14})"><line x1="0" y1="0" x2="${bar.toFixed(1)}" y2="0" stroke="var(--ink)" stroke-width="2"/><line x1="0" y1="-4" x2="0" y2="4" stroke="var(--ink)" stroke-width="2"/><line x1="${bar.toFixed(1)}" y1="-4" x2="${bar.toFixed(1)}" y2="4" stroke="var(--ink)" stroke-width="2"/><text x="${(bar + 6).toFixed(1)}" y="4" font-size="12" fill="var(--ink)">100 m</text></g>`;
+  g += `<g transform="translate(${W - 22} 24)"><path d="M0 -12 L6 4 L0 0 L-6 4 Z" fill="var(--ink)"/><text x="0" y="18" font-size="12" font-weight="700" text-anchor="middle" fill="var(--ink)">S</text></g>`;
+  return `<svg width="100%" viewBox="0 0 ${W} ${H}" role="img" aria-label="Schéma pešej trasy zo zastávky ${esc(A.name)} do ${esc(B.name)}, zafarbená podľa sklonu" style="display:block;border-radius:10px">${g}</svg>`;
+}
+function profile(info, secs, sel) {
+  const S = info.samples, eles = S.map(x => x.ele);
+  let lo = Math.min(...eles), hi = Math.max(...eles);
+  if (hi - lo < 10) { const m = (hi + lo) / 2; lo = m - 5; hi = m + 5; }
+  const X = d => 10 + d / info.dist * 300, Y = e => 90 - (e - lo) / (hi - lo) * 70;
+  let g = '';
+  piecesOf(info).forEach((p, k) => {
+    const inSel = secs[sel] && k + 1 > secs[sel].i0 && k + 1 <= secs[sel].i1;
+    g += `<path d="M${X(p.d0).toFixed(1)} 92 L${X(p.d0).toFixed(1)} ${Y(S[k].ele).toFixed(1)} L${X(p.d1).toFixed(1)} ${Y(S[k + 1].ele).toFixed(1)} L${X(p.d1).toFixed(1)} 92 Z" fill="${p.c}" fill-opacity="${inSel ? 0.95 : 0.35}" stroke="${p.c}" stroke-opacity="${inSel ? 0.95 : 0.35}" stroke-width="0.8"/>`;
+  });
+  g += `<polyline points="${S.map(x => X(x.d).toFixed(1) + ',' + Y(x.ele).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
+  g += `<line x1="10" y1="92" x2="310" y2="92" stroke="var(--line)"/><text x="10" y="106" font-size="12" fill="var(--mut)">0 m</text><text x="310" y="106" text-anchor="end" font-size="12" fill="var(--mut)">${fmtDist(info.dist)}</text>`;
+  g += `<text x="12" y="${(Y(S[0].ele) - 6).toFixed(1)}" font-size="12" fill="var(--mut)">${Math.round(S[0].ele)} m n. m.</text><text x="306" y="${Math.max(12, Y(S[S.length - 1].ele) - 6).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)">${Math.round(S[S.length - 1].ele)} m</text>`;
+  return `<svg width="100%" viewBox="0 0 320 110" role="img" aria-label="Výškový profil z ${Math.round(S[0].ele)} na ${Math.round(S[S.length - 1].ele)} metrov" style="display:block">${g}</svg>`;
+}
+function vWalk(v) {
+  const A = NET.stops[v.f], B = NET.stops[v.t], info = NET.walk(v.f, v.t);
+  const secs = sectionsOf(info);
+  const sel = Math.min(v.sel ?? secs.length - 1, secs.length - 1);
+  const s = secs[sel];
+  return `<div class="stats"><div><span class="mut">pešo</span><b>${info.min} min</b></div><div><span class="mut">vzdialenosť</span><b>${fmtDist(info.dist)}</b></div><div><span class="mut">stúpanie</span><b style="color:${info.climb >= 8 ? 'var(--li)' : 'inherit'}">+${Math.round(info.climb)} m</b></div></div>
+  <div class="card" style="padding:8px 8px 12px">${walkMap(info, A, B, secs, sel)}
+    <div style="padding:0 6px;display:flex;flex-direction:column;gap:4px"><span class="leg" aria-hidden="true"></span><div class="sp mut" style="font-size:12px"><span>rovina</span><span>mierne · 3 %</span><span>prudko · 7 % a viac</span></div>
+    <span class="mut" style="font-size:12px">Schéma vzdušnou čiarou. Skutočné ulice a mapu doplní ostrá verzia. ${ELEVNOTE()}</span></div></div>
+  <section class="card"><div class="sec"><h2>Stúpanie po ceste</h2>${secs.length > 1 ? '<span class="mut" style="font-size:12px">ťukni na úsek</span>' : ''}</div>
+    ${profile(info, secs, sel)}
+    ${secs.length > 1 ? `<div class="secs" style="grid-template-columns:repeat(${secs.length},minmax(0,1fr))">${secs.map((x, k) => `<button data-a="sec" data-k="${k}" aria-pressed="${k === sel}"><i style="background:${x.c}"></i><b>${x.name}</b><span>${fmtDist(x.len)}</span><span>${Math.max(1, Math.round(x.len / 80))} min</span><span style="font-weight:700;color:${x.g >= 5 ? 'var(--li)' : 'var(--ink)'}">${x.loss > x.gain + 1 ? '−' + Math.round(x.loss) : '+' + Math.round(x.gain)} m</span></button>`).join('')}</div>` : ''}
+    <p style="font-size:14px;color:var(--mut);min-height:40px">${s.desc}</p></section>
+  ${v.ctx ? `<section class="card" style="background:var(--surp);outline:1.5px dashed var(--acc);outline-offset:-1.5px"><b style="font-size:13px;color:var(--li)">Oproti najrýchlejšej</b><p style="font-size:14px">${v.ctx}</p></section>` : ''}
+  ${v.J ? `<button class="btn" data-a="walk-detail">Celá cesta a odchody</button>` : ''}`;
+}
+
+// ===== Odchody =====
+function vDeps(v) {
+  const now = nowM(); setKnow(now);
+  const all = departures(v.s, now, 60);
+  const heads = [...new Set(all.map(d => d.R.head))].slice(0, 5);
+  const list = all.filter(d => !v.h || d.R.head === v.h).slice(0, 24);
+  return `<button class="card start" data-lp="deps" aria-label="Zastávka ${esc(AN(v.s))}. Podrž a zmeň zastávku.">
+    <span style="color:var(--acc)">${ic('pin', 24, 2)}</span><span class="tx"><b>${esc(AN(v.s))}</b><span class="mut">podrž a vyber inú zastávku</span></span><span class="hold" aria-hidden="true"></span></button>
+  <div class="row" role="group" aria-label="Smer" style="gap:6px">${[null, ...heads].map(h => `<button class="wl" style="min-height:40px;${(v.h || null) === h ? 'background:var(--ink);color:var(--bg);border-color:var(--ink)' : ''}" data-a="head" data-h="${esc(h || '')}" aria-pressed="${(v.h || null) === h}">${h ? 'smer ' + esc(h) : 'Všetky'}</button>`).join('')}</div>
+  <span class="row mut" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc)"></span>Cestovný poriadok DPB + meškania: ${RT_SRC()}</span>
+  <div class="lst">${list.map(depRow).join('') || '<p class="mut" style="padding:12px 0">V najbližšej hodine odtiaľto nič nejde.</p>'}</div>
+  ${liveLink(AN(v.s))}
+  <p class="note">„Grafikon“ = čas z cestovného poriadku. „Bez polohy“ = vozidlo nevysiela, platí grafikon.</p><p class="note">${SRC()}</p>`;
+}
+
+// ===== Vykreslenie =====
+const TITLES = { search: ['Kam ideš?'], results: ['Možnosti cesty'], deps: ['Odchody'] };
+function header(v) {
+  if (v.v === 'home') return `<h1>Kadiaľ</h1><span class="mut" data-clock></span>`;
+  let t = TITLES[v.v]?.[0] || '', sub = '';
+  if (v.v === 'detail') { t = v.labels[0]; sub = `${AN(v.J.origin)} → ${AN(v.J.egress.dest)}`; }
+  if (v.v === 'transfer') { t = 'Prestup naživo'; const ev = evalJourney(v.J, nowM()); const r = ev.reserves[v.i]; if (r) sub = `${SN(r.stopA)} · z ${ev.rides[v.i].R.line} na ${ev.rides[v.i + 1].R.line}`; }
+  if (v.v === 'walk') { t = v.title || 'Pešo'; sub = `${SN(v.f)} → ${SN(v.t)}`; }
+  return `<button class="ib" data-a="back" aria-label="Späť">${ic('back', 22, 2.2)}</button><div class="t"><h1>${esc(t)}</h1>${sub ? `<span class="mut">${esc(sub)}</span>` : ''}</div>`;
+}
+function render(mode) {
+  const v = cur();
+  if (mode === 'nav' || mode === 'pop') closeSheet();
+  setKnow(nowM());
+  $('#hd').innerHTML = header(v);
+  const html = v.v === 'home' ? vHome() : v.v === 'search' ? vSearch() : v.v === 'results' ? vResults(v, mode !== 'pop') :
+    v.v === 'detail' ? vDetail(v) : v.v === 'transfer' ? vTransfer(v) : v.v === 'walk' ? vWalk(v) : vDeps(v);
+  const sy = window.scrollY;
+  $('#view').innerHTML = html;
+  const nav = v.v === 'home' || v.v === 'deps';
+  $('#nav').hidden = !nav;
+  if (nav) $('#nav').innerHTML = `<button data-a="home" ${v.v === 'home' ? 'aria-current="page"' : ''}>${ic('route', 22, 2)}Cesty</button><button data-a="deps" ${v.v === 'deps' ? 'aria-current="page"' : ''}>${ic('clock', 22, 2)}Odchody</button>`;
+  if (mode === 'nav') window.scrollTo(0, 0);
+  else if (mode === 'pop') window.scrollTo(0, v.sy || 0);
+  else window.scrollTo(0, sy);
+  if (mode === 'nav' && v.v === 'search') setTimeout(() => $('#q')?.focus(), 50);
+  live();
+}
+
+// ===== Živé údaje každú sekundu =====
+function live() {
+  const now = nowM(), sec = now * 60;
+  document.querySelectorAll('[data-cd]').forEach(e => e.textContent = cdText(+e.dataset.cd, now));
+  document.querySelectorAll('[data-cdm]').forEach(e => e.textContent = minText(+e.dataset.cdm - now));
+  document.querySelectorAll('[data-clock]').forEach(e => e.textContent = hm(now) + (st.sim ? ' · simulácia' : ''));
+  document.querySelectorAll('[data-since]').forEach(e => { const v = cur(); const s = Math.max(0, Math.round((Date.now() - (v.at || Date.now())) / 1000)); e.textContent = s < 3 ? 'práve teraz' : 'pred ' + s + ' s'; });
+  const age = el => { const [r, t] = el.split(',').map(Number); return gpsAge(r, t, sec); };
+  document.querySelectorAll('[data-ring]').forEach(e => e.setAttribute('stroke-dashoffset', (56.5 * Math.min(1, age(e.dataset.ring) / GPS_SCALE())).toFixed(1)));
+  document.querySelectorAll('[data-ringbig]').forEach(e => e.setAttribute('stroke-dashoffset', (175.9 * Math.min(1, age(e.dataset.ringbig) / GPS_SCALE())).toFixed(1)));
+  document.querySelectorAll('[data-age]').forEach(e => { const a = age(e.dataset.age); e.textContent = a === 0 ? 'práve teraz' : a < 90 ? 'spred ' + a + ' s' : 'spred ' + Math.round(a / 60) + ' min'; });
+  document.querySelectorAll('[data-agenum]').forEach(e => e.textContent = age(e.dataset.agenum) + ' s');
+}
+let ticks = 0;
+setInterval(() => {
+  if (!st) return;
+  ticks++;
+  live();
+  const v = cur(), busy = document.activeElement && document.activeElement.tagName === 'INPUT' || $('#sheet').innerHTML;
+  if (ticks % 15 === 0 && !busy && ['home', 'results', 'detail', 'transfer', 'deps'].includes(v.v)) render('tick');
+}, 1000);
+
+// ===== Zmena východiskovej zastávky (podržanie) =====
+let lpT = null, lpEl = null, lpFired = false;
+function openPicker(target) {
+  $('#sheet').innerHTML = `<div class="sheetbg" data-a="close-bg"><div class="sh" role="dialog" aria-modal="true" aria-label="Vyber zastávku">
+    <div class="sp" style="align-items:center"><h2 style="font-size:18px">${target === 'deps' ? 'Odchody zo zastávky' : 'Vychádzam zo zastávky'}</h2><button class="ib" data-a="close" aria-label="Zavrieť" style="margin:0">${ic('x', 20, 2.2)}</button></div>
+    ${target === 'start' ? `<span class="mut">Pešo k zastávke</span><div class="hw">${[0, 1, 2, 3, 5, 8].map(m => `<button data-a="hw" data-m="${m}" aria-pressed="${st.homeWalk === m}">${m} min</button>`).join('')}</div>` : ''}
+    <label class="sr" for="ps">Hľadať zastávku</label><input class="inp" id="ps" type="search" autocomplete="off" placeholder="Hľadať zastávku">
+    <div id="psl" data-target="${target}">${stopList('', 'pick')}</div></div></div>`;
+  setTimeout(() => $('#ps')?.focus(), 50);
+}
+function closeSheet() { $('#sheet').innerHTML = ''; }
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-lp]'); if (!el) return;
+  lpEl = el; lpFired = false; el.classList.add('holding');
+  lpT = setTimeout(() => { lpT = null; lpFired = true; el.classList.remove('holding'); try { navigator.vibrate?.(15); } catch (x) { } openPicker(el.dataset.lp); }, 550);
+});
+const lpCancel = () => { if (lpT) { clearTimeout(lpT); lpT = null; } lpEl?.classList.remove('holding'); };
+document.addEventListener('pointerup', lpCancel); document.addEventListener('pointercancel', lpCancel);
+document.addEventListener('pointermove', e => { if (lpEl && lpT && !lpEl.contains(document.elementFromPoint(e.clientX, e.clientY))) lpCancel(); });
+document.addEventListener('contextmenu', e => { if (e.target.closest('[data-lp]')) e.preventDefault(); });
+document.addEventListener('keydown', e => { const el = e.target.closest?.('[data-lp]'); if (el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openPicker(el.dataset.lp); } if (e.key === 'Escape' && $('#sheet').innerHTML) closeSheet(); });
+
+// ===== Kliknutia =====
+document.addEventListener('click', e => {
+  const lp = e.target.closest('[data-lp]');
+  if (lp) { if (!lpFired && e.detail !== 0) toast('Podrž prst a vyber inú zastávku.'); lpFired = false; return; }
+  const b = e.target.closest('[data-a]'); if (!b) return;
+  const a = b.dataset.a, v = cur(), now = nowM();
+  if (a === 'close-bg' && e.target !== b) return;
+  switch (a) {
+    case 'back': back(); break;
+    case 'home': while (st.stack.length > 1) back(); break;
+    case 'search': st.q = ''; go({ v: 'search' }); break;
+    case 'dest': go({ v: 'results', from: ID(st.start), to: +b.dataset.s, shift: 0 }); break;
+    case 'saved': { const x = st.saved[+b.dataset.k]; go({ v: 'results', from: ID(x.from), to: ID(x.to), shift: 0 }); break; }
+    case 'edit': st.edit = !st.edit; render('tick'); break;
+    case 'del': st.saved.splice(+b.dataset.k, 1); saveLocal(); render('tick'); break;
+    case 'deps': if (v.v !== 'deps') { if (v.v !== 'home') while (st.stack.length > 1) back(); go({ v: 'deps', s: ID(st.start), h: null }); } break;
+    case 'swap': { const f = v.from; v.from = v.to; v.to = f; render('fresh'); break; }
+    case 'shift': v.shift = +b.dataset.m; render('fresh'); break;
+    case 'opt': {
+      const o = v.opts[+b.dataset.k];
+      if (o.kind === 'surp' || !o.J.rides.length) {
+        const ev = evalJourney(o.J, now + v.shift), fast = evalJourney(v.opts[0].J, now + v.shift);
+        const leg = ev.walkLegs[ev.walkLegs.length - 1] || { from: o.J.origin, to: o.J.dest };
+        const ctx = `${esc(o.J.note || '')} V cieli si <b>${hm(ev.arrive)}</b> namiesto ${hm(fast.arrive)}. Pešo prejdeš <b>${fmtDist(ev.walkDist)}</b> namiesto ${fmtDist(fast.walkDist)} a vyjdeš <b>${Math.round(ev.climb)} m</b> do kopca namiesto ${Math.round(fast.climb)} m.${o.J.why === 'drop' ? ' Za to nečakáš na prestup a meškanie ťa trápi menej.' : o.J.why === 'walk' ? ' Nečakáš na nič a meškania ťa netrápia.' : ''}`;
+        go({ v: 'walk', f: leg.from, t: leg.to, title: o.J.rides.length ? 'Prekvapivá · viac chôdze' : 'Celé pešo', ctx, J: o.J.rides.length ? o.J : null, labels: o.labels });
+      } else go({ v: 'detail', J: o.J, labels: o.labels });
+      break;
+    }
+    case 'walk-detail': go({ v: 'detail', J: v.J, labels: v.labels }); break;
+    case 'tr': go({ v: 'transfer', J: v.J, i: +b.dataset.i }); break;
+    case 'walk': go({ v: 'walk', f: +b.dataset.f, t: +b.dataset.t, title: 'Pešo' }); break;
+    case 'sec': v.sel = +b.dataset.k; render('tick'); break;
+    case 'head': v.h = b.dataset.h || null; render('tick'); break;
+    case 'notify': toast('Upozornenia pridám v ďalšej verzii.'); break;
+    case 'replan': { const J = v.J; back(); const r = cur(); if (r.v === 'results') render('fresh'); else go({ v: 'results', from: J.origin, to: J.egress.dest, shift: 0 }); break; }
+    case 'save': {
+      const J = v.J;
+      $('#sheet').innerHTML = `<div class="sheetbg" data-a="close-bg"><form class="sh" id="sf" role="dialog" aria-modal="true" aria-label="Uložiť trasu"><h2 style="font-size:18px">Uložiť do Mojich trás</h2><span class="mut">${esc(AN(J.origin))} → ${esc(AN(J.egress.dest))}</span><label for="sn" class="mut">Názov</label><input class="inp" id="sn" maxlength="40" value="${esc('Na ' + AN(J.egress.dest))}"><button class="btn" type="submit">Uložiť</button><button class="btn o" type="button" data-a="close">Zrušiť</button></form></div>`;
+      $('#sf').addEventListener('submit', ev => { ev.preventDefault(); const name = $('#sn').value.trim() || 'Moja trasa'; st.saved.push({ name, from: AN(J.origin), to: AN(J.egress.dest) }); saveLocal(); closeSheet(); toast('Uložené do Mojich trás.'); });
+      setTimeout(() => $('#sn')?.select(), 50);
+      break;
+    }
+    case 'close': case 'close-bg': closeSheet(); break;
+    case 'hw': st.homeWalk = +b.dataset.m; saveLocal(); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
+    case 'pick': {
+      const tgt = $('#psl')?.dataset.target, s = +b.dataset.s;
+      closeSheet();
+      if (tgt === 'deps') { v.s = s; v.h = null; }
+      else { st.start = AN(s); saveLocal(); toast('Vychádzaš zo zastávky ' + AN(s) + '.'); }
+      render('tick'); break;
+    }
+    case 'sim': st.sim = 460 - (rawNow() + DAYOFF); render('tick'); break;
+    case 'unsim': st.sim = 0; render('tick'); break;
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'q') { st.q = e.target.value; $('#ql').innerHTML = stopList(st.q, 'dest'); }
+  if (e.target.id === 'ps') $('#psl').innerHTML = stopList(e.target.value, 'pick');
+});
+
+// ===== Štart =====
+async function boot(d) {
+  try {
+    const elevP = fetch('elev.json').then(r => r.ok ? r.json() : null).then(j => setElev(j)).catch(() => false);
+    const res = await fetch('data.json');
+    if (!res.ok) throw new Error(res.status);
+    let text;
+    if (res.body && res.body.getReader) {
+      const rd = res.body.getReader(), parts = [];
+      let got = 0;
+      for (;;) {
+        const { done, value } = await rd.read();
+        if (done) break;
+        parts.push(value); got += value.length;
+        $('#view').innerHTML = `<p class="mut">Načítavam cestovné poriadky DPB… ${Math.round(got / 1024)} kB</p>`;
+      }
+      const all = new Uint8Array(got); let o = 0;
+      for (const p of parts) { all.set(p, o); o += p.length; }
+      text = new TextDecoder().decode(all);
+    } else text = await res.text();
+    DATA = JSON.parse(text);
+    await elevP;
+  } catch (e) {
+    $('#view').innerHTML = '<div class="night"><b>Nepodarilo sa načítať cestovné poriadky.</b><span>Skús stránku otvoriť znova.</span></div>';
+    return;
+  }
+  const sd = serviceDay();
+  DAYOFF = sd.off;
+  buildNetwork(DATA, sd.key);
+  start(d);
+}
+function start(d) {
+  const loc = loadLocal();
+  st = {
+    stack: [{ v: 'home' }], q: '', sim: 0, edit: false,
+    start: loc.start && ID(loc.start) != null ? loc.start : DEF.start,
+    homeWalk: loc.homeWalk ?? DEF.homeWalk,
+    saved: Array.isArray(loc.saved) ? loc.saved.filter(x => ID(x.from) != null && ID(x.to) != null) : DEF.saved,
+    ...(d && d.stack ? d : {})
+  };
+  if (!st.stack.length) st.stack = [{ v: 'home' }];
+  render('nav');
+}
+window.claude?.hot?.snapshot?.(() => st ? { stack: st.stack.map(v => ({ ...v, opts: undefined })), start: st.start, homeWalk: st.homeWalk, saved: st.saved, sim: st.sim, q: st.q } : {});
+if (window.claude?.hot?.ready) window.claude.hot.ready(boot); else boot(window.claude?.hot?.data ?? {});
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,61 @@
+# Každú noc stiahne oficiálne cestovné poriadky DPB (GTFS) a obnoví data.json.
+# Zdroj údajov: Mesto Bratislava – https://data.bratislava.sk (CC BY 4.0)
+name: Obnoviť cestovné poriadky DPB
+
+on:
+  schedule:
+    - cron: '17 2 * * *'   # 02:17 UTC = 3:17 v zime / 4:17 v lete v Bratislave
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: gtfs
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Stiahnuť GTFS DPB
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/gtfs"
+          curl -fsSL --retry 3 --retry-delay 10 -o "$RUNNER_TEMP/gtfs.zip" \
+            "https://www.arcgis.com/sharing/rest/content/items/aba12fd2cbac4843bc7406151bc66106/data"
+          unzip -o -q "$RUNNER_TEMP/gtfs.zip" -d "$RUNNER_TEMP/gtfs"
+          # niektoré balíky majú súbory v podpriečinku
+          dir=$(dirname "$(find "$RUNNER_TEMP/gtfs" -name stop_times.txt | head -n 1)")
+          test -f "$dir/stops.txt"
+          echo "GTFS_DIR=$dir" >> "$GITHUB_ENV"
+
+      - name: Zostaviť data.json
+        run: |
+          python3 -I tools/build_data.py "$GTFS_DIR" "$RUNNER_TEMP/data.json"
+          python3 -I -c "import json,sys; d=json.load(open(sys.argv[1])); assert len(d['areas'])>300 and all(sum(len(x) for x in d['days'][k])>0 for k in ('wd','sa','su'))" "$RUNNER_TEMP/data.json"
+          # dátumy vzorových dní sa posúvajú každý deň; ukladáme len pri zmene samotných poriadkov
+          if python3 -I -c "import json,sys; a=json.load(open(sys.argv[1])); b=json.load(open(sys.argv[2])); [x.pop('dates',None) for x in (a,b)]; sys.exit(0 if a==b else 1)" data.json "$RUNNER_TEMP/data.json" 2>/dev/null; then
+            echo "Cestovné poriadky sa nezmenili."
+          else
+            cp "$RUNNER_TEMP/data.json" data.json
+          fi
+
+      - name: Uložiť, ak sa zmenilo
+        run: |
+          if git diff --quiet -- data.json; then
+            echo "Bez zmeny."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json
+          git commit -m "Cestovné poriadky DPB $(date -u +%Y-%m-%d)"
+          git push
