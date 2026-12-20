@@ -640,7 +640,7 @@ const minText = d => d < 1 ? 'teraz' : Math.floor(d) + ' min';
 // ===== Stav =====
 const DEF = { start: 'Riazanská', homeWalk: 2, saved: [{ name: 'Do centra', from: 'Riazanská', to: 'Hodžovo nám.' }, { name: 'Na stanicu', from: 'Riazanská', to: 'Hlavná stanica' }] };
 function loadLocal() { try { return JSON.parse(localStorage.getItem('kadial.v2')) || {}; } catch (e) { return {}; } }
-function saveLocal() { try { localStorage.setItem('kadial.v2', JSON.stringify({ start: st.start, homeWalk: st.homeWalk, saved: st.saved })); } catch (e) { } }
+function saveLocal() { try { localStorage.setItem('kadial.v2', JSON.stringify({ start: st.start, homeWalk: st.homeWalk, saved: st.saved, imhd: st.imhd })); } catch (e) { } }
 const cur = () => st.stack[st.stack.length - 1];
 
 // ===== Navigácia =====
@@ -770,7 +770,13 @@ function vHome() {
 }
 // Živé odchody: kdejemhd.sk (nezávislý web, údaje DPB) – otvorí sa mimo appky
 const slugKJ = n => n.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-const liveLink = n => `<a class="card live" href="https://kdejemhd.sk/zastavka/${slugKJ(n)}" target="_blank" rel="noopener"><span class="tx"><b>Skutočné meškania naživo</b><span class="mut">${esc(n)} na kdejemhd.sk · údaje DPB · otvorí sa v prehliadači</span></span><span aria-hidden="true" style="font-size:20px">↗</span></a>`;
+const imhdId = n => { const x = st.imhd && st.imhd[n]; return /^\d{1,6}$/.test(String(x)) ? String(x) : null; };
+const liveLink = n => {
+  const id = imhdId(n), ar = '<span aria-hidden="true" style="font-size:20px">↗</span>';
+  const dpb = id ? `<a class="card live" href="https://imhd.sk/ba/online-zastavkova-tabula?st=${id}" target="_blank" rel="noopener"><span class="tx"><b>Tabuľa DPB naživo</b><span class="mut">${esc(n)} · oficiálna zastávková tabuľa DPB a imhd.sk · otvorí sa v prehliadači</span></span>${ar}</a>` : '';
+  const kj = `<a class="card live" href="https://kdejemhd.sk/zastavka/${slugKJ(n)}" target="_blank" rel="noopener"><span class="tx"><b>${id ? 'Aj s meškaním v minútach' : 'Skutočné meškania naživo'}</b><span class="mut">${esc(n)} na kdejemhd.sk · údaje DPB · otvorí sa v prehliadači</span></span>${ar}</a>`;
+  return dpb + kj + `<button class="lnk" data-a="imhd" data-n="${esc(n)}">${id ? 'Zmeniť tabuľu DPB pre túto zastávku' : 'Pridať tabuľu DPB pre túto zastávku'}</button>`;
+};
 function depRow(d) {
   const now = nowM(), missed = d.sched < now - 0.2 && d.rt.gps;
   const pl = d.plat ? `nást. ${esc(d.plat)} · ` : '';
@@ -1189,6 +1195,15 @@ document.addEventListener('click', e => {
       setTimeout(() => $('#sn')?.select(), 50);
       break;
     }
+    case 'imhd': {
+      const n = b.dataset.n, id = imhdId(n);
+      $('#sheet').innerHTML = `<div class="sheetbg" data-a="close-bg"><form class="sh" id="imf" role="dialog" aria-modal="true" aria-label="Tabuľa DPB"><h2 style="font-size:18px">Tabuľa DPB · ${esc(n)}</h2><span class="mut">Na imhd.sk otvor zastávkovú tabuľu tejto zastávky a skopíruj sem jej odkaz (obsahuje <b>st=</b> a číslo).</span><label for="imu" class="mut">Odkaz alebo číslo zastávky</label><input class="inp" id="imu" inputmode="url" autocomplete="off" value="${id ? 'https://imhd.sk/ba/online-zastavkova-tabula?st=' + id : ''}" placeholder="https://imhd.sk/ba/online-zastavkova-tabula?st=…"><p class="mut" id="ime" role="alert" style="font-size:13px"></p><button class="btn" type="submit">Uložiť</button>${id ? '<button class="btn o" type="button" id="imd">Odobrať</button>' : ''}<button class="btn o" type="button" data-a="close">Zrušiť</button></form></div>`;
+      const fin = () => { st.imhd = { ...st.imhd }; saveLocal(); closeSheet(); render('tick'); };
+      $('#imf').addEventListener('submit', ev => { ev.preventDefault(); const t = $('#imu').value.trim(), m = t.match(/[?&]st=(\d{1,6})/) || t.match(/^(\d{1,6})$/); if (!m) { $('#ime').textContent = 'V odkaze nevidím číslo zastávky (st=…). Skopíruj celý odkaz tabule.'; return; } st.imhd[n] = +m[1]; fin(); toast('Tabuľa DPB uložená.'); });
+      $('#imd')?.addEventListener('click', () => { delete st.imhd[n]; fin(); });
+      setTimeout(() => $('#imu')?.focus(), 50);
+      break;
+    }
     case 'close': case 'close-bg': closeSheet(); break;
     case 'hw': st.homeWalk = +b.dataset.m; saveLocal(); b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
     case 'pick': {
@@ -1245,6 +1260,7 @@ function start(d) {
     start: loc.start && ID(loc.start) != null ? loc.start : DEF.start,
     homeWalk: loc.homeWalk ?? DEF.homeWalk,
     saved: Array.isArray(loc.saved) ? loc.saved.filter(x => ID(x.from) != null && ID(x.to) != null) : DEF.saved,
+    imhd: loc.imhd && typeof loc.imhd === 'object' ? loc.imhd : { 'Riazanská': 304 },
     ...(d && d.stack ? d : {})
   };
   if (!st.stack.length) st.stack = [{ v: 'home' }];
