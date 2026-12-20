@@ -50,6 +50,7 @@ h1,h2,h3,p{margin:0}button,input{font:inherit;color:inherit}button{cursor:pointe
 h2{font-size:15px;font-weight:700}
 .sec{display:flex;justify-content:space-between;align-items:center}
 .lnk{border:0;background:none;padding:10px 0;text-decoration:underline;font-size:14px;font-weight:500}
+.chk{display:flex;flex-direction:column;gap:2px;margin-top:8px;padding:10px 12px;border-radius:12px;border:2px solid var(--acc);color:inherit;text-decoration:none;min-height:44px}.chk span{font-size:13px;color:var(--mut)}.chk.later{display:block;border:1px dashed var(--line);font-size:13px;color:var(--mut)}
 a.card.live{display:flex;align-items:center;justify-content:space-between;gap:12px;color:inherit;text-decoration:none;border:2px solid var(--acc)}a.card.live .tx{display:flex;flex-direction:column;gap:2px}
 .note{font-size:12px;color:var(--mut);text-align:center;line-height:1.5;padding:0 8px}
 .ring .rt{fill:none;stroke:var(--line);stroke-width:3}.ring .rf{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round}
@@ -778,6 +779,15 @@ const liveLink = n => {
   const near = id ? '' : `<a class="card live" href="https://imhd.sk/ba/online-zastavkova-tabula?st=" target="_blank" rel="noopener"><span class="tx"><b>Tabuľa DPB · najbližšia zastávka</b><span class="mut">ukáže zastávku podľa tvojej polohy, keď na nej stojíš · imhd.sk</span></span>${ar}</a>`;
   return dpb + near + kj + `<button class="lnk" data-a="imhd" data-n="${esc(n)}">${id ? 'Zmeniť tabuľu DPB pre túto zastávku' : 'Pridať tabuľu DPB pre túto zastávku'}</button>`;
 };
+// Overenie naživo – ukáže sa vo chvíli, keď to má zmysel (20 min pred odchodom)
+const CHECK_WIN = 20;
+const boardHref = n => { const id = imhdId(n); return id ? `https://imhd.sk/ba/online-zastavkova-tabula?st=${id}` : `https://kdejemhd.sk/zastavka/${slugKJ(n)}`; };
+function checkLive(s, dep, now, line) {
+  const P = NET.stops[s], n = AN(P.area), m = Math.round(dep - now);
+  if (m < -1) return '';
+  if (m <= CHECK_WIN) return `<a class="chk" href="${boardHref(n)}" target="_blank" rel="noopener"><b>Over linku ${esc(line)} naživo ↗</b><span>${esc(n)}${P.code ? ' · nást. ' + esc(P.code) : ''} · odchod o ${m < 1 ? 'menej ako minútu' : m + ' min'} · ${imhdId(n) ? 'tabuľa DPB' : 'kdejemhd.sk'}</span></a>`;
+  return `<span class="chk later">Meškanie linky ${esc(line)} over od ${hm(dep - CHECK_WIN)}. Skôr tabuľa ukazuje len grafikon, tlačidlo sa tu vtedy objaví samo.</span>`;
+}
 function depRow(d) {
   const now = nowM(), missed = d.sched < now - 0.2 && d.rt.gps;
   const pl = d.plat ? `nást. ${esc(d.plat)} · ` : '';
@@ -893,7 +903,7 @@ function vDetail(v) {
     const nSt = x.to - x.from;
     rows.push(tlRow(hm(x.dep), x.rt.delay ? 'var(--acc)' : '', railRide(c), `<div class="row" style="gap:8px">${chip(R)}<b style="font-size:15px">smer ${esc(R.head)}</b></div>
       <div class="row" style="gap:8px">${x.rt.delay ? `<span class="mut"><s>${hm(x.schedDep)}</s> podľa grafikonu</span>` : ''}${delayTag(x.rt)}</div>
-      <span class="mut">${esc(PN(R.stops[x.from]))} → ${esc(SN(R.stops[x.to]))} · ${nSt} ${plural(nSt, 'zastávka', 'zastávky', 'zastávok')} · ${x.arr - x.dep} min</span>`));
+      <span class="mut">${esc(PN(R.stops[x.from]))} → ${esc(SN(R.stops[x.to]))} · ${nSt} ${plural(nSt, 'zastávka', 'zastávky', 'zastávok')} · ${x.arr - x.dep} min</span>${checkLive(R.stops[x.from], x.dep, now, R.line)}`));
     const r = ev.reserves[i];
     if (r) {
       const how = r.edge ? `hrana–hrana: na tom istom nástupišti${NET.stops[r.stopA].code ? ' ' + esc(NET.stops[r.stopA].code) : ''}` : r.sameArea ? `na nástupište ${esc(NET.stops[r.stopB].code)} · pešo ${r.w} min` : `pešo ${r.w} min na zastávku ${esc(PN(r.stopB))}`;
@@ -958,6 +968,7 @@ function vTransfer(v) {
   const risk = r.state === 'miss' ? `Prestup podľa údajov naživo nestihneš. Máš tieto možnosti:` : slack > 0 ? `Nestihneš, ak ${esc(a.R.line)} nazbiera ešte viac ako ${slack} min. Vtedy ťa upozorním a máš pripravené:` : `Rezerva je tesná, akékoľvek ďalšie meškanie ${esc(a.R.line)} ju zje. Pre istotu:`;
   return `<div class="hero" style="flex-direction:row;align-items:center;gap:16px"><div style="flex:1;display:flex;flex-direction:column;gap:4px"><small>Prestup na ${esc(b.R.line)} · ${esc(SN(r.stopA))}</small><span class="sg" style="font-size:40px;font-weight:700;line-height:1;color:${st0[1]}">${st0[0]}</span><span style="font-size:15px;font-weight:500">${rsTxt}</span></div>
     ${a.rt.gps ? `<div style="position:relative;width:76px;height:76px;flex:none">${ring(a.r, a.t, true)}<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><b class="sg" style="font-size:18px" data-agenum="${a.r},${a.t}"></b><small style="font-size:12px;color:#C9CED4">od GPS</small></div></div>` : ''}</div>
+  ${checkLive(b.R.stops[b.from], b.dep, now, b.R.line)}
   <section class="card"><h2>Ako to vychádza</h2>
     <div class="ax">
       <span class="lb" style="${LX(a.arr)};top:0">${esc(a.R.line)} príde ${hm(a.arr)}</span>
