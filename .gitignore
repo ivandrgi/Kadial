@@ -1,0 +1,12 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+# Webová appka sa do APK kopíruje pri zostavení
+android/app/src/main/assets/
+# Podpisový kľúč smie byť v repozitári len zašifrovaný
+*.keystore
+*.jks
+!signing/*.enc

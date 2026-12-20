@@ -1,0 +1,52 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Číslo verzie = poradové číslo zostavenia na GitHube, aby sa nová verzia vždy nainštalovala cez starú.
+def buildNumber = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer
+def keystorePath = System.getenv('SIGNING_KEYSTORE')
+
+android {
+    namespace 'sk.ivandrgi.kadial'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'sk.ivandrgi.kadial'
+        minSdk 26
+        targetSdk 36
+        versionCode buildNumber
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePath) {
+                storeFile file(keystorePath)
+                storePassword System.getenv('SIGNING_STORE_PASSWORD')
+                keyAlias 'kadial'
+                keyPassword System.getenv('SIGNING_STORE_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            // Na GitHube sa podpisuje stálym kľúčom (aktualizácie sa nainštalujú cez starú verziu).
+            // Bez kľúča sa použije ladiaci podpis.
+            signingConfig keystorePath ? signingConfigs.release : signingConfigs.debug
+        }
+    }
+
+    // Webová appka (index.html, data.json, elev.json) sa sem kopíruje pri zostavení – pozri .github/workflows/apk.yml.
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}

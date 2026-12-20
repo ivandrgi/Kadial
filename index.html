@@ -781,6 +781,7 @@ const liveLink = n => {
 };
 // Overenie naživo – ukáže sa vo chvíli, keď to má zmysel (20 min pred odchodom)
 const CHECK_WIN = 20;
+const AND = (() => { try { return window.KadialAndroid || null; } catch (e) { return null; } })();
 const boardHref = n => { const id = imhdId(n); return id ? `https://imhd.sk/ba/online-zastavkova-tabula?st=${id}` : `https://kdejemhd.sk/zastavka/${slugKJ(n)}`; };
 function checkLive(s, dep, now, line) {
   const P = NET.stops[s], n = AN(P.area), m = Math.round(dep - now);
@@ -917,7 +918,7 @@ function vDetail(v) {
   <div class="hero"><small>Vyraz</small><span class="bg" data-cd="${rec}"></span><span style="font-size:15px;font-weight:500">príchod ${hm(ev.arrive)} · ${Math.round(ev.arrive - now)} min · ${trText(ev.transfers)}</span>${a0 ? `<small>Najneskôr o ${hm(ev.leave)}, inak ti ${esc(a0.R.line)} ujde.</small>` : ''}</div>
   ${liveCard(ev, J, now)}
   <div class="card" style="padding-top:18px;gap:0">${rows.join('')}</div>
-  <button class="btn" data-a="notify">Upozorni ma, keď treba vyraziť</button>
+  <button class="btn" data-a="notify">${AND ? 'Upozorni ma: kedy vyraziť a kedy overiť meškanie' : 'Upozorni ma, keď treba vyraziť'}</button>
   <button class="btn o" data-a="save">Uložiť do Mojich trás</button>`;
 }
 
@@ -1154,6 +1155,7 @@ function openPicker(target) {
   setTimeout(() => $('#ps')?.focus(), 50);
 }
 function closeSheet() { $('#sheet').innerHTML = ''; }
+window.kBack = () => { try { if ($('#sheet').innerHTML) { closeSheet(); return true; } if (st && st.stack.length > 1) { back(); return true; } } catch (e) { } return false; };
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest('[data-lp]'); if (!el) return;
   lpEl = el; lpFired = false; el.classList.add('holding');
@@ -1198,7 +1200,29 @@ document.addEventListener('click', e => {
     case 'walk': go({ v: 'walk', f: +b.dataset.f, t: +b.dataset.t, title: 'Pešo' }); break;
     case 'sec': v.sel = +b.dataset.k; render('tick'); break;
     case 'head': v.h = b.dataset.h || null; render('tick'); break;
-    case 'notify': toast('Upozornenia pridám v ďalšej verzii.'); break;
+    case 'notify': {
+      if (!AND) { toast('Upozornenia fungujú v Android appke Kadiaľ.'); break; }
+      const J = v.J, now = nowM(), ev = evalJourney(J, now), at = t => Date.now() + (t - now) * 60000, list = [];
+      const a0 = ev.rides[0];
+      if (a0 && ev.leave - 3 > now) {
+        const P = NET.stops[a0.R.stops[a0.from]], n = AN(P.area);
+        list.push({ at: at(ev.leave - 3), title: `O 3 min vyraz na linku ${a0.R.line}`, text: `${n}${P.code ? ' · nást. ' + P.code : ''} · odchod ${hm(a0.dep)} · ťukni pre tabuľu`, url: boardHref(n) });
+      }
+      // prvý spoj: 15 min pred odchodom; prestup: 10 min pred odchodom, ale až keď už sedíš v predošlom spoji
+      ev.rides.forEach((x, i) => {
+        if (x.dep < now - 0.5) return;
+        const P = NET.stops[x.R.stops[x.from]], n = AN(P.area);
+        const t = i === 0 ? x.dep - 15 : Math.max(x.dep - 10, ev.rides[i - 1].dep + 1);
+        list.push({ at: at(Math.max(now + 0.2, Math.min(t, x.dep - 1))), title: i === 0 ? `Over linku ${x.R.line} naživo` : `Prestup: over linku ${x.R.line} naživo`, text: `${n}${P.code ? ' · nást. ' + P.code : ''} · odchod ${hm(x.dep)} · ťukni pre ${imhdId(n) ? 'tabuľu DPB' : 'meškanie na kdejemhd'}`, url: boardHref(n) });
+      });
+      if (!list.length) { toast('Tento spoj ti už ušiel.'); break; }
+      let r = 'ok';
+      try { r = AND.schedule(JSON.stringify(list)); } catch (e) { r = 'err'; }
+      const first = list.reduce((m, x) => Math.min(m, x.at), Infinity), d = new Date(first);
+      const t1 = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+      toast(r === 'perm' ? 'Povoľ Kadiaľu upozornenia, potom ťukni znova.' : r === 'err' ? 'Upozornenia sa nepodarilo nastaviť.' : `Pripomeniem ${list.length}× · prvé o ${t1}${r === 'inexact' ? ' (môže meškať o minútu)' : ''}.`);
+      break;
+    }
     case 'replan': { const J = v.J; back(); const r = cur(); if (r.v === 'results') render('fresh'); else go({ v: 'results', from: J.origin, to: J.egress.dest, shift: 0 }); break; }
     case 'save': {
       const J = v.J;
@@ -1238,7 +1262,15 @@ document.addEventListener('input', e => {
 async function boot(d) {
   try {
     const elevP = fetch('elev.json').then(r => r.ok ? r.json() : null).then(j => setElev(j)).catch(() => false);
-    const res = await fetch('data.json');
+    let res = null;
+    if (AND) {
+      try {
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+        const r = await fetch('https://raw.githubusercontent.com/ivandrgi/Kadial/main/data.json', { signal: ctl.signal, cache: 'no-store' });
+        clearTimeout(tm); if (r.ok) res = r;
+      } catch (e) { res = null; }
+    }
+    if (!res) res = await fetch('data.json');
     if (!res.ok) throw new Error(res.status);
     let text;
     if (res.body && res.body.getReader) {
@@ -1254,7 +1286,8 @@ async function boot(d) {
       for (const p of parts) { all.set(p, o); o += p.length; }
       text = new TextDecoder().decode(all);
     } else text = await res.text();
-    DATA = JSON.parse(text);
+    try { DATA = JSON.parse(text); if (!DATA.areas) throw 0; }
+    catch (e) { DATA = await (await fetch('data.json')).json(); }
     await elevP;
   } catch (e) {
     $('#view').innerHTML = '<div class="night"><b>Nepodarilo sa načítať cestovné poriadky.</b><span>Skús stránku otvoriť znova.</span></div>';

@@ -1,0 +1,124 @@
+name: Zostaviť Android appku
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'data.json'
+      - 'README.md'
+      - '.github/workflows/gtfs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.14.3'
+
+      # Podpisový kľúč: pri prvom podpísanom zostavení ho GitHub vyrobí sám, zašifruje heslom
+      # z tajomstva KEYSTORE_PASSWORD a uloží do signing/. Heslo pozná len majiteľ repozitára.
+      - name: Pripraviť podpisový kľúč
+        id: key
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::warning::Chýba tajomstvo KEYSTORE_PASSWORD (Settings → Secrets and variables → Actions). Zostavím len skúšobné APK, do Vydaní ho nedám."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          KS="$RUNNER_TEMP/release.keystore"
+          if [ -f signing/release.keystore.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 \
+              -in signing/release.keystore.enc -out "$KS" -pass env:KEYSTORE_PASSWORD \
+              || { echo "::error::Heslo v KEYSTORE_PASSWORD nesedí ku kľúču v signing/."; exit 1; }
+          else
+            echo "Vytváram nový podpisový kľúč."
+            keytool -genkeypair -keystore "$KS" -storetype PKCS12 -alias kadial \
+              -keyalg RSA -keysize 3072 -validity 18250 \
+              -storepass:env KEYSTORE_PASSWORD -keypass:env KEYSTORE_PASSWORD \
+              -dname "CN=Kadial, C=SK"
+            mkdir -p signing
+            openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt \
+              -in "$KS" -out signing/release.keystore.enc -pass env:KEYSTORE_PASSWORD
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add signing/release.keystore.enc
+            git commit -m "Podpisový kľúč (zašifrovaný) [skip ci]"
+            git pull --rebase origin ${{ github.ref_name }}
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      # Appka v telefóne = tá istá webová appka ako na GitHub Pages.
+      - name: Pribaliť webovú appku
+        run: |
+          mkdir -p android/app/src/main/assets
+          cp index.html data.json elev.json android/app/src/main/assets/
+
+      - name: Zostaviť APK
+        working-directory: android
+        env:
+          SIGNING_KEYSTORE: ${{ steps.key.outputs.signed == 'true' && format('{0}/release.keystore', runner.temp) || '' }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/build.log"
+
+      - name: Pripraviť súbor
+        run: cp android/app/build/outputs/apk/release/app-release.apk kadial.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kadial-apk
+          path: kadial.apk
+
+      - name: Zverejniť vo Vydaniach (Releases)
+        if: steps.key.outputs.signed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="1.0.${{ github.run_number }}"
+          gh release create "v$V" kadial.apk \
+            --target "$(git rev-parse HEAD)" \
+            --title "Kadiaľ $V" \
+            --notes-file .github/release-notes.md \
+            --latest
+
+      # Výsledok zostavenia (úspech aj chyba) do vetvy ci-log, aby sa dal prečítať aj bez prístupu k Actions.
+      - name: Uložiť záznam zostavenia
+        if: always()
+        run: |
+          {
+            echo "run ${{ github.run_number }} · ${{ job.status }} · podpísané: ${{ steps.key.outputs.signed }}"
+            tail -n 300 "$RUNNER_TEMP/build.log" 2>/dev/null || echo "Záznam zostavenia chýba (chyba nastala skôr)."
+          } > /tmp/build.log
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan ci-log
+          git rm -rf --cached . > /dev/null
+          cp /tmp/build.log build.log
+          git add build.log
+          git commit -m "Zostavenie ${{ github.run_number }}: ${{ job.status }}"
+          git push -f origin ci-log
+
+      - name: Zmazať kľúč
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.keystore"
