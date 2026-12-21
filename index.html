@@ -88,7 +88,8 @@ nav.bn button[aria-current]{color:var(--ink);font-weight:700}
 .del{border:0;background:var(--bb);color:var(--bi);border-radius:10px;height:40px;padding:0 12px;font-weight:600;font-size:14px;align-self:flex-start}
 </style>
 <style>
-.inp{width:100%;height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
+.sh .inp{position:sticky;top:-16px;z-index:2;box-shadow:0 -16px 0 var(--bg)}#q{position:sticky;top:0;z-index:2;box-shadow:0 -8px 0 var(--bg)}
+.inp{width:100%;height:52px;flex:none;border-radius:14px;border:1.5px solid var(--line);background:var(--card);padding:0 16px;font-size:17px}
 .stop{width:100%;border:0;background:none;text-align:left;display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);min-height:52px}
 .stop b{flex:1;font-weight:600}
 .ft{display:flex;gap:10px;align-items:center}
@@ -144,7 +145,7 @@ nav.bn button[aria-current]{color:var(--ink);font-weight:700}
 .secs i{height:6px;display:block}.secs b,.secs span{padding:0 10px}.secs b{padding-top:4px;font-size:13px}.secs span{font-size:12px;color:var(--mut)}
 .leg{height:8px;border-radius:4px;background:linear-gradient(90deg,#1E9E50,#8BC34A,#E0A100,#E5541B,#8E1B1B)}
 .sheetbg{position:fixed;inset:0;background:rgb(0 0 0/.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sh{background:var(--bg);width:100%;max-width:520px;max-height:88vh;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0));display:flex;flex-direction:column;gap:12px;overflow:auto}
+.sh{background:var(--bg);width:100%;max-width:520px;max-height:88vh;max-height:88dvh;border-radius:20px 20px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0));display:flex;flex-direction:column;gap:12px;overflow:auto}
 .hw{display:flex;gap:6px;flex-wrap:wrap}.hw button{min-width:52px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600}
 .hw button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
@@ -788,6 +789,19 @@ const liveLink = n => {
 const CHECK_WIN = 20;
 const AND = (() => { try { return window.KadialAndroid || null; } catch (e) { return null; } })();
 const boardHref = n => { const id = imhdId(n); return id ? `https://imhd.sk/ba/online-zastavkova-tabula?st=${id}` : `https://kdejemhd.sk/zastavka/${slugKJ(n)}`; };
+// Android: odchody = oficiálna tabuľa imhd.sk priamo v appke
+function openBoardFor(n) {
+  const id = imhdId(n);
+  try { AND.openBoard(`https://imhd.sk/ba/online-zastavkova-tabula?st=${id || ''}`); } catch (e) { }
+  if (!id) toast(`Pre ${n} ešte nepoznám tabuľu – ukážem najbližšiu zastávku. V tabuli zvoľ Možnosti → Iná zastávka, zapamätám si ju.`);
+}
+// Appka si zapamätá tabule, ktoré si otvoril (názov zastávky → číslo na imhd.sk)
+window.kImhd = map => {
+  let ch = 0;
+  try { for (const [n, id] of Object.entries(map || {})) if (ID(n) != null && /^\d{1,6}$/.test(String(id)) && imhdId(n) !== String(id)) { st.imhd[n] = +id; ch++; } } catch (e) { }
+  if (ch) { saveLocal(); render('tick'); }
+  return ch;
+};
 function checkLive(s, dep, now, line) {
   const P = NET.stops[s], n = AN(P.area), m = Math.round(dep - now);
   if (m < -1) return '';
@@ -968,7 +982,7 @@ function vTransfer(v) {
     else { const n = Math.ceil(target - p); where = `Teraz ${n} ${plural(n, 'zastávka', 'zastávky', 'zastávok')} pred zastávkou ${stopName}`; }
     const trend = delayTrend(x.r, x.t, now);
     return `<section class="card" aria-label="${esc(x.R.line)}"><div class="row" style="gap:8px">${chip(x.R)}<b style="flex:1;font-size:15px">${role === 'in' ? 'ťa privezie' : 'na teba počká'}</b>${x.rt.gps ? `<span class="row mut" style="gap:6px">${ring(x.r, x.t)}<span data-age="${x.r},${x.t}"></span></span>` : ''}</div>
-      <div class="sp" style="align-items:center"><span style="font-size:14px">${role === 'in' ? 'príde na ' + esc(stopName) : 'odíde zo zastávky ' + esc(stopName)}</span><span class="row" style="gap:8px;flex-wrap:nowrap"><span class="big" style="font-size:20px">${hm(role === 'in' ? x.arr : x.dep)}</span>${delayTag(x.rt)}</span></div>
+      <div class="sp" style="align-items:center;flex-wrap:wrap;row-gap:4px"><span style="font-size:14px;min-width:0">${role === 'in' ? 'príde na ' + esc(stopName) : 'odíde zo zastávky ' + esc(stopName)}</span><span class="row" style="gap:8px;flex-wrap:nowrap;margin-left:auto"><span class="big" style="font-size:20px">${hm(role === 'in' ? x.arr : x.dep)}</span>${delayTag(x.rt)}</span></div>
       ${x.rt.gps ? `<div class="row" style="gap:12px;flex-wrap:nowrap">${spark(trend, x.rt.delay ? '#C2410C' : '#166534')}<span style="font-size:13px">${trendText(trend)}</span></div>` : ''}
       <span class="mut" style="font-size:12px">${esc(where)}</span></section>`;
   };
@@ -1077,7 +1091,7 @@ function profile(info, secs, sel) {
   });
   g += `<polyline points="${S.map(x => X(x.d).toFixed(1) + ',' + Y(x.ele).toFixed(1)).join(' ')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/>`;
   g += `<line x1="10" y1="92" x2="310" y2="92" stroke="var(--line)"/><text x="10" y="106" font-size="12" fill="var(--mut)">0 m</text><text x="310" y="106" text-anchor="end" font-size="12" fill="var(--mut)">${fmtDist(info.dist)}</text>`;
-  g += `<text x="12" y="${(Y(S[0].ele) - 6).toFixed(1)}" font-size="12" fill="var(--mut)">${Math.round(S[0].ele)} m n. m.</text><text x="306" y="${Math.max(12, Y(S[S.length - 1].ele) - 6).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)">${Math.round(S[S.length - 1].ele)} m</text>`;
+  g += `<text x="12" y="${(Y(S[0].ele) - 6).toFixed(1)}" font-size="12" fill="var(--mut)" paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round">${Math.round(S[0].ele)} m n. m.</text><text x="306" y="${Math.max(12, Y(S[S.length - 1].ele) - 6).toFixed(1)}" text-anchor="end" font-size="12" font-weight="700" fill="var(--ink)" paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round">${Math.round(S[S.length - 1].ele)} m</text>`;
   return `<svg width="100%" viewBox="0 0 320 110" role="img" aria-label="Výškový profil z ${Math.round(S[0].ele)} na ${Math.round(S[S.length - 1].ele)} metrov" style="display:block">${g}</svg>`;
 }
 function vWalk(v) {
@@ -1208,7 +1222,8 @@ document.addEventListener('click', e => {
     case 'saved': { const x = st.saved[+b.dataset.k]; go({ v: 'results', from: ID(x.from), to: ID(x.to), shift: 0 }); break; }
     case 'edit': st.edit = !st.edit; render('tick'); break;
     case 'del': st.saved.splice(+b.dataset.k, 1); saveLocal(); render('tick'); break;
-    case 'deps': if (v.v !== 'deps') { if (v.v !== 'home') while (st.stack.length > 1) back(); go({ v: 'deps', s: ID(st.start), h: null }); } break;
+    case 'deps': if (AND && AND.openBoard) { openBoardFor(v.v === 'results' || v.v === 'detail' ? AN(v.from ?? ID(st.start)) : st.start); break; }
+      if (v.v !== 'deps') { if (v.v !== 'home') while (st.stack.length > 1) back(); go({ v: 'deps', s: ID(st.start), h: null }); } break;
     case 'pickfrom': openPicker('from'); break;
     case 'pickto': openPicker('to'); break;
     case 'exactset': closeSheet(); try { AND.exactSettings(); } catch (x) { } break;
@@ -1287,6 +1302,9 @@ document.addEventListener('click', e => {
     case 'unsim': st.sim = 0; render('tick'); break;
   }
 });
+function keepVisible(el) { try { el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (x) { } }
+document.addEventListener('focusin', e => { if (e.target.matches?.('input,textarea')) { setTimeout(() => keepVisible(e.target), 300); setTimeout(() => keepVisible(e.target), 700); } });
+try { window.visualViewport?.addEventListener('resize', () => { const a = document.activeElement; if (a?.matches?.('input,textarea')) keepVisible(a); }); } catch (x) { }
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { st.q = e.target.value; $('#ql').innerHTML = stopList(st.q, 'dest'); }
   if (e.target.id === 'ps') { const t = $('#psl').dataset.target; $('#psl').innerHTML = stopList(e.target.value, 'pick', pickAround(t)); $('#psl').dataset.target = t; }

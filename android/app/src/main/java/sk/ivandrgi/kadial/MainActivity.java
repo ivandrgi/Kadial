@@ -115,6 +115,16 @@ public class MainActivity extends Activity {
         goBack(); // Android 12 a starší
     }
 
+    /** Tabule, ktoré si otvoril v appke (zastávka → číslo na imhd.sk), odovzdá webovej časti. */
+    @Override
+    protected void onResume() {
+        super.onResume();
+        String map = BoardActivity.learned(this);
+        if (web != null && map.length() > 2) {
+            web.evaluateJavascript("window.kImhd && window.kImhd(" + map + ")", null);
+        }
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);

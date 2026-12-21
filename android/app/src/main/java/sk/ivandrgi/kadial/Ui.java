@@ -17,7 +17,10 @@ final class Ui {
     @SuppressWarnings("deprecation")
     static void edgeToEdge(Activity a, View root, int color, boolean dark) {
         root.setBackgroundColor(color);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+        // Android 11+: lišty aj klávesnicu rieši appka sama (rovnako na všetkých verziách),
+        // obsah sa tak nikdy neschová za klávesnicu.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            a.getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((v, insets) -> {
                 Insets i = insets.getInsets(WindowInsets.Type.systemBars()
                         | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());

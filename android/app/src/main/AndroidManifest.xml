@@ -5,12 +5,15 @@
   POST_NOTIFICATIONS – pripomienky, kedy vyraziť a kedy overiť meškanie.
   SCHEDULE_EXACT_ALARM – „Budíky a pripomienky“: pripomienka príde v správnu minútu, ak to povolíš.
   Bez neho príde približne (okno pár minút).
+  ACCESS_*_LOCATION – len pre „Najbližšia zastávka“ na tabuli imhd.sk; pýta sa až pri jej použití.
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
     <application
         android:allowBackup="true"
