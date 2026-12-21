@@ -72,6 +72,7 @@ nav.bn button[aria-current]{color:var(--ink);font-weight:700}
 .start{position:relative;overflow:hidden;display:flex;align-items:center;gap:12px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .start .hold{position:absolute;left:0;bottom:0;height:4px;width:0;background:var(--acc)}
 .start.holding .hold{width:100%;transition:width .55s linear}
+.card.sv{padding:10px 14px;gap:6px}.sv .tx{display:flex;flex-direction:column;gap:1px;min-width:0}.sv .tx b{font-size:16px}.sv .tr{display:flex;flex-direction:column;align-items:flex-end;white-space:nowrap}.sv .big{color:var(--acc);font-size:20px}.row.sm{gap:4px}.row.sm .chip{height:22px;font-size:13px;padding:0 6px}.row.sm .tag{font-size:12px}.stop .tx{display:flex;flex-direction:column;gap:1px;text-align:left}
 .start,.srch{flex-direction:row}.start b{font-size:18px}.start .tx{flex:1;display:flex;flex-direction:column}
 .srch{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:600}
 .night{background:var(--lb);color:var(--li);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
@@ -91,7 +92,7 @@ nav.bn button[aria-current]{color:var(--ink);font-weight:700}
 .stop b{flex:1;font-weight:600}
 .ft{display:flex;gap:10px;align-items:center}
 .box{flex:1;background:var(--card);border-radius:12px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgb(0 0 0/.08)}
-.box div{padding:10px 12px;display:flex;gap:10px;font-size:15px;font-weight:600}.box div+div{border-top:1px solid var(--line)}
+.box>button{padding:10px 12px;display:flex;gap:10px;align-items:center;min-height:44px;font:600 15px/1.3 Inter,system-ui,sans-serif;color:inherit;background:none;border:0;text-align:left;cursor:pointer}.box>button+button{border-top:1px solid var(--line)}.box i{margin-left:auto;font:400 13px Inter,system-ui,sans-serif;color:var(--mut);font-style:normal}
 .box span{width:24px;color:var(--mut);font-weight:400}
 .rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;flex:none}
 .seg{display:flex;gap:4px;padding:4px;background:var(--line);border-radius:12px}
@@ -746,18 +747,18 @@ function vHome() {
   const now = nowM(), s = ID(st.start);
   const cards = st.saved.map((x, k) => {
     const o = plan(ID(x.from), ID(x.to), now, ID(x.from) === s ? st.homeWalk : 0, true)[0];
-    const head = `<div class="sp"><div style="display:flex;flex-direction:column;gap:2px"><b style="font-size:17px">${esc(x.name)}</b><span class="mut">${esc(x.from)} → ${esc(x.to)}</span></div>`;
-    if (st.edit) return `<div class="card">${head}</div><button class="del" data-a="del" data-k="${k}">Odstrániť</button></div>`;
-    if (!o) return `<button class="card" data-a="saved" data-k="${k}">${head}<div style="text-align:right"><span class="mut">teraz nič nejde</span></div></div></button>`;
+    const head = `<div class="sp"><span class="tx"><b>${esc(x.name)}</b><span class="mut">${esc(x.from)} → ${esc(x.to)}</span></span>`;
+    if (st.edit) return `<div class="card sv">${head}</div><button class="del" data-a="del" data-k="${k}">Odstrániť</button></div>`;
+    if (!o) return `<button class="card sv" data-a="saved" data-k="${k}">${head}<span class="mut">teraz nič nejde</span></div></button>`;
     const ev = evalJourney(o.J, now);
-    return `<button class="card" data-a="saved" data-k="${k}">${head}<div style="display:flex;flex-direction:column;align-items:flex-end"><span class="mut">vyraz</span><span class="big" style="color:var(--acc);font-size:24px" data-cd="${ev.leave - 1}"></span><span class="mut">príchod ${hm(ev.arrive)}</span></div></div><div class="row">${legsRow(ev, o.J)}</div>${firstStatus(ev, o.J, now)}</button>`;
+    return `<button class="card sv" data-a="saved" data-k="${k}">${head}<span class="tr"><span><span class="mut">vyraz </span><span class="big" data-cd="${ev.leave - 1}"></span></span><span class="mut">príchod ${hm(ev.arrive)}</span></span></div><div class="row sm">${legsRow(ev, o.J)}</div></button>`;
   }).join('');
   const deps = departures(s, now, 40).slice(0, 5);
   return `
   ${st.sim ? `<div class="night"><span>Ukazujem simulovaný čas ${hm(now)}.</span><button class="btn s o" data-a="unsim">Späť na skutočný čas</button></div>` : ''}
   <button class="card start" data-lp="start" aria-label="Vychádzam zo zastávky ${esc(st.start)}. Podrž a zmeň zastávku.">
     <span style="color:var(--acc)">${ic('pin', 26, 2)}</span>
-    <span class="tx"><span class="mut">Vychádzam z</span><b>${esc(st.start)}</b><span class="mut">pešo ${st.homeWalk} min k zastávke · podrž a zmeň</span></span>
+    <span class="tx"><span><span class="mut">Vychádzam z </span><b>${esc(st.start)}</b></span><span class="mut">pešo ${st.homeWalk} min k zastávke · podrž a zmeň</span></span>
     <span class="hold" aria-hidden="true"></span>
   </button>
   <button class="card srch" data-a="search">${ic('search', 22, 2.2)}<span>Kam ideš?</span></button>
@@ -798,15 +799,27 @@ function depRow(d) {
 
 // ===== Hľadanie =====
 const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-function areaItem(a, act) {
+function areaItem(a, act, note) {
   const L = NET.areaLines[a.i], more = L.length > 7 ? `<span class="mut">+${L.length - 7}</span>` : '';
-  return `<button class="stop" data-a="${act}" data-s="${a.i}"><b>${esc(a.name)}</b><span class="row" style="gap:4px;justify-content:flex-end;max-width:58%">${L.slice(0, 7).map(chip).join('')}${more}</span></button>`;
+  return `<button class="stop" data-a="${act}" data-s="${a.i}">${note ? `<span class="tx"><b>${esc(a.name)}</b><span class="mut">${esc(note)}</span></span>` : `<b>${esc(a.name)}</b>`}<span class="row" style="gap:4px;justify-content:flex-end;max-width:58%">${L.slice(0, 7).map(chip).join('')}${more}</span></button>`;
 }
-function stopList(q, act) {
+// Zastávky v pešej vzdialenosti od zastávky ai: [[area, metre], …]
+function nearbyAreas(ai, R = 1000) {
+  const best = new Map();
+  NET.stops.forEach(p => {
+    if (p.area !== ai) return;
+    NET.near(p, R).forEach(([j, d]) => { const a = NET.stops[j].area; if (a !== ai && NET.areaLines[a].length && !(best.get(a) <= d)) best.set(a, d); });
+  });
+  return [...best].sort((x, y) => x[1] - y[1]).slice(0, 8);
+}
+function stopList(q, act, around) {
   const nq = norm((q || '').trim());
   if (!nq) {
-    const fav = [...new Set([st.start, ...st.saved.flatMap(x => [x.from, x.to])])].map(ID).filter(i => i != null);
-    return `<p class="mut" style="padding:8px 0">Napíš aspoň kúsok názvu, napríklad „riaz“. V Bratislave je ${NET.areas.length} zastávok.</p>${fav.length ? '<h2 style="margin-top:8px">Tvoje zastávky</h2>' + fav.map(i => areaItem(NET.areas[i], act)).join('') : ''}`;
+    const fav = [...new Set([st.start, ...st.saved.flatMap(x => [x.from, x.to])])].map(ID).filter(i => i != null && i !== around);
+    const nb = around != null ? nearbyAreas(around) : [];
+    return `<p class="mut" style="padding:8px 0">Napíš aspoň kúsok názvu, napríklad „riaz“. V Bratislave je ${NET.areas.length} zastávok.</p>`
+      + (nb.length ? `<h2 style="margin-top:8px">V okolí · ${esc(AN(around))}</h2>` + nb.map(([i, d]) => areaItem(NET.areas[i], act, `${Math.max(1, Math.round(d / WALK_SPEED))} min pešo`)).join('') : '')
+      + (fav.length ? '<h2 style="margin-top:8px">Tvoje zastávky</h2>' + fav.map(i => areaItem(NET.areas[i], act)).join('') : '');
   }
   const hits = NET.areas.filter(a => NET.areaLines[a.i].length && norm(a.name).includes(nq))
     .sort((a, b) => (norm(a.name).startsWith(nq) ? 0 : 1) - (norm(b.name).startsWith(nq) ? 0 : 1) || a.name.localeCompare(b.name, 'sk'));
@@ -841,7 +854,7 @@ function vResults(v, fresh) {
     </button>`;
   }).join('');
   const shifts = [[0, 'Teraz'], [15, '+15 min'], [30, '+30 min'], [60, '+1 h']];
-  return `<div class="ft"><div class="box"><div><span>Z</span>${esc(AN(v.from))}</div><div><span>Do</span>${esc(AN(v.to))}</div></div><button class="rb" data-a="swap" aria-label="Vymeniť smer">${ic('swap', 20, 2)}</button></div>
+  return `<div class="ft"><div class="box"><button data-a="pickfrom" aria-label="Odkiaľ: ${esc(AN(v.from))}. Zmeniť"><span>Z</span>${esc(AN(v.from))}<i>zmeniť</i></button><button data-a="pickto" aria-label="Kam: ${esc(AN(v.to))}. Zmeniť"><span>Do</span>${esc(AN(v.to))}<i>zmeniť</i></button></div><button class="rb" data-a="swap" aria-label="Vymeniť smer">${ic('swap', 20, 2)}</button></div>
   <div class="seg" role="group" aria-label="Odchod">${shifts.map(([m, t]) => `<button data-a="shift" data-m="${m}" aria-pressed="${v.shift === m}">${t}</button>`).join('')}</div>
   <span class="row mut" style="gap:6px"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc)"></span>meškania: ${RT_SRC()} · aktualizované <span data-since></span></span>
   ${cards || `<div class="card"><b>Nenašiel som spojenie.</b><span class="mut">V najbližšom čase tadiaľto nič nejde. Skús iný čas alebo inú zastávku.</span></div>`}
@@ -1146,12 +1159,18 @@ setInterval(() => {
 
 // ===== Zmena východiskovej zastávky (podržanie) =====
 let lpT = null, lpEl = null, lpFired = false;
+const PICK_T = { deps: 'Odchody zo zastávky', start: 'Vychádzam zo zastávky', from: 'Odkiaľ – iná zastávka', to: 'Kam – iná zastávka' };
+function pickAround(target) {
+  const v = cur();
+  return target === 'from' ? v.from : target === 'to' ? v.to : target === 'deps' ? v.s : ID(st.start);
+}
 function openPicker(target) {
+  const around = pickAround(target);
   $('#sheet').innerHTML = `<div class="sheetbg" data-a="close-bg"><div class="sh" role="dialog" aria-modal="true" aria-label="Vyber zastávku">
-    <div class="sp" style="align-items:center"><h2 style="font-size:18px">${target === 'deps' ? 'Odchody zo zastávky' : 'Vychádzam zo zastávky'}</h2><button class="ib" data-a="close" aria-label="Zavrieť" style="margin:0">${ic('x', 20, 2.2)}</button></div>
+    <div class="sp" style="align-items:center"><h2 style="font-size:18px">${PICK_T[target] || 'Vyber zastávku'}</h2><button class="ib" data-a="close" aria-label="Zavrieť" style="margin:0">${ic('x', 20, 2.2)}</button></div>
     ${target === 'start' ? `<span class="mut">Pešo k zastávke</span><div class="hw">${[0, 1, 2, 3, 5, 8].map(m => `<button data-a="hw" data-m="${m}" aria-pressed="${st.homeWalk === m}">${m} min</button>`).join('')}</div>` : ''}
     <label class="sr" for="ps">Hľadať zastávku</label><input class="inp" id="ps" type="search" autocomplete="off" placeholder="Hľadať zastávku">
-    <div id="psl" data-target="${target}">${stopList('', 'pick')}</div></div></div>`;
+    <div id="psl" data-target="${target}">${stopList('', 'pick', around)}</div></div></div>`;
   setTimeout(() => $('#ps')?.focus(), 50);
 }
 function closeSheet() { $('#sheet').innerHTML = ''; }
@@ -1183,6 +1202,9 @@ document.addEventListener('click', e => {
     case 'edit': st.edit = !st.edit; render('tick'); break;
     case 'del': st.saved.splice(+b.dataset.k, 1); saveLocal(); render('tick'); break;
     case 'deps': if (v.v !== 'deps') { if (v.v !== 'home') while (st.stack.length > 1) back(); go({ v: 'deps', s: ID(st.start), h: null }); } break;
+    case 'pickfrom': openPicker('from'); break;
+    case 'pickto': openPicker('to'); break;
+    case 'exactset': closeSheet(); try { AND.exactSettings(); } catch (x) { } break;
     case 'swap': { const f = v.from; v.from = v.to; v.to = f; render('fresh'); break; }
     case 'shift': v.shift = +b.dataset.m; render('fresh'); break;
     case 'opt': {
@@ -1220,7 +1242,11 @@ document.addEventListener('click', e => {
       try { r = AND.schedule(JSON.stringify(list)); } catch (e) { r = 'err'; }
       const first = list.reduce((m, x) => Math.min(m, x.at), Infinity), d = new Date(first);
       const t1 = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
-      toast(r === 'perm' ? 'Povoľ Kadiaľu upozornenia, potom ťukni znova.' : r === 'err' ? 'Upozornenia sa nepodarilo nastaviť.' : `Pripomeniem ${list.length}× · prvé o ${t1}${r === 'inexact' ? ' (môže meškať o minútu)' : ''}.`);
+      if (r === 'inexact' && AND.exactSettings) {
+        $('#sheet').innerHTML = `<div class="sheetbg" data-a="close-bg"><div class="sh" role="dialog" aria-modal="true" aria-label="Presný čas pripomienok"><h2 style="font-size:18px">Pripomeniem ${list.length}× · prvé okolo ${t1}</h2><span class="mut">Bez povolenia „Budíky a pripomienky“ môže Android pripomienku posunúť o pár minút. Ak ju chceš na minútu presne, povoľ ho Kadiaľu v nastaveniach.</span><button class="btn" data-a="exactset">Otvoriť nastavenia</button><button class="btn o" data-a="close">Stačí približne</button></div></div>`;
+        break;
+      }
+      toast(r === 'perm' ? 'Povoľ Kadiaľu upozornenia, potom ťukni znova.' : r === 'err' ? 'Upozornenia sa nepodarilo nastaviť.' : `Pripomeniem ${list.length}× · prvé o ${t1}.`);
       break;
     }
     case 'replan': { const J = v.J; back(); const r = cur(); if (r.v === 'results') render('fresh'); else go({ v: 'results', from: J.origin, to: J.egress.dest, shift: 0 }); break; }
@@ -1246,6 +1272,7 @@ document.addEventListener('click', e => {
       const tgt = $('#psl')?.dataset.target, s = +b.dataset.s;
       closeSheet();
       if (tgt === 'deps') { v.s = s; v.h = null; }
+      else if (tgt === 'from' || tgt === 'to') { if (s === (tgt === 'from' ? v.to : v.from)) { toast('Odkiaľ a kam je tá istá zastávka.'); break; } v[tgt] = s; render('fresh'); break; }
       else { st.start = AN(s); saveLocal(); toast('Vychádzaš zo zastávky ' + AN(s) + '.'); }
       render('tick'); break;
     }
@@ -1255,7 +1282,7 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'q') { st.q = e.target.value; $('#ql').innerHTML = stopList(st.q, 'dest'); }
-  if (e.target.id === 'ps') $('#psl').innerHTML = stopList(e.target.value, 'pick');
+  if (e.target.id === 'ps') { const t = $('#psl').dataset.target; $('#psl').innerHTML = stopList(e.target.value, 'pick', pickAround(t)); $('#psl').dataset.target = t; }
 });
 
 // ===== Štart =====

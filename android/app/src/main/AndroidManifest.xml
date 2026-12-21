@@ -3,16 +3,14 @@
   Povolenia:
   INTERNET – čerstvé cestovné poriadky z GitHubu a tabule DPB / kdejemhd.
   POST_NOTIFICATIONS – pripomienky, kedy vyraziť a kedy overiť meškanie.
-  USE_EXACT_ALARM / SCHEDULE_EXACT_ALARM – aby pripomienka prišla v správnu minútu.
+  SCHEDULE_EXACT_ALARM – „Budíky a pripomienky“: pripomienka príde v správnu minútu, ak to povolíš.
+  Bez neho príde približne (okno pár minút).
 -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
-    <uses-permission
-        android:name="android.permission.SCHEDULE_EXACT_ALARM"
-        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:allowBackup="true"

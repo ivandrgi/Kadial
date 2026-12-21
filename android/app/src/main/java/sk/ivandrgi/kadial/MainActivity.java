@@ -186,6 +186,20 @@ public class MainActivity extends Activity {
             Reminders.cancelAll(MainActivity.this);
         }
 
+        /** Otvorí nastavenie „Budíky a pripomienky“ pre Kadiaľ (Android 12+). */
+        @JavascriptInterface
+        public void exactSettings() {
+            runOnUiThread(() -> {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        startActivity(new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                Uri.parse("package:" + getPackageName())));
+                    }
+                } catch (ActivityNotFoundException ignored) {
+                }
+            });
+        }
+
         @JavascriptInterface
         public void openBoard(String url) {
             runOnUiThread(() -> openLink(Uri.parse(url)));

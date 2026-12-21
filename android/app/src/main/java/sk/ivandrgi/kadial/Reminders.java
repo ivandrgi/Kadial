@@ -37,7 +37,11 @@ final class Reminders {
             PendingIntent p = PendingIntent.getBroadcast(c, BASE + i, it,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
             if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
-            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p);
+            else {
+                // Bez povolenia presného času: okno ±5 min okolo požadovaného času (Android ho nedovolí kratšie).
+                long start = Math.max(now + 2000, at - 4 * 60_000L);
+                am.setWindow(AlarmManager.RTC_WAKEUP, start, 10 * 60_000L, p);
+            }
         }
         prefs(c).edit().putInt("n", n).apply();
         return exact ? "ok" : "inexact";
